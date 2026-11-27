@@ -2607,3 +2607,67 @@ describe("BuildPreviewController touch preview", () => {
     );
   });
 });
+
+describe("MoWorld: seletor de bombas e MIRV", () => {
+  function controllerFor(type: UnitType, shieldTicks = 0) {
+    const me = {
+      actions: () =>
+        Promise.resolve({
+          buildableUnits: [
+            { type: UnitType.MIRV, targetShieldTicks: shieldTicks },
+          ],
+        }),
+    };
+    const game = {
+      myPlayer: () => me,
+      isValidCoord: () => true,
+      ref: (x: number, y: number) => y * 1000 + x,
+      x: (t: number) => t % 1000,
+      y: (t: number) => Math.floor(t / 1000),
+      owner: () => ({ isPlayer: () => false }),
+    };
+    const controller = new BuildPreviewController(
+      game as any,
+      new EventBus(),
+      { ghostStructure: type } as any,
+      {
+        screenToWorldCoordinates: (x: number, y: number) => ({ x, y }),
+        worldToScreenCoordinates: (c: { x: number; y: number }) => c,
+      } as any,
+      {} as any,
+      {} as any,
+    ) as any;
+    const pushed: { tile: number; endsPlacement: boolean }[] = [];
+    controller.processPendingConfirmations = () => {
+      pushed.push(...controller.pendingConfirmations);
+      controller.pendingConfirmations = [];
+    };
+    controller.emitNukeBatch = () => {};
+    return { controller, pushed };
+  }
+
+  test("bombas: o lote inteiro sai e só o último lançamento fecha o seletor", () => {
+    const { controller, pushed } = controllerFor(UnitType.AtomBomb);
+    controller.toggleNukeTarget(100, 100);
+    controller.toggleNukeTarget(300, 300);
+    expect(pushed).toHaveLength(0);
+    controller.launchNukeTargets();
+    expect(pushed.map((p) => p.endsPlacement)).toEqual([false, true]);
+  });
+
+  test("MIRV: escolheu o alvo, já lança (um só) e fecha", async () => {
+    const { controller, pushed } = controllerFor(UnitType.MIRV);
+    controller.toggleNukeTarget(100, 100);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(pushed).toHaveLength(1);
+    expect(pushed[0].endsPlacement).toBe(true);
+    expect(controller.nukeTargets).toHaveLength(0);
+  });
+
+  test("MIRV em jogador protegido não lança", async () => {
+    const { controller, pushed } = controllerFor(UnitType.MIRV, 600);
+    controller.toggleNukeTarget(100, 100);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(pushed).toHaveLength(0);
+  });
+});

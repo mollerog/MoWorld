@@ -49,7 +49,9 @@ import { GameView } from "../view";
 
 /** True for nuke types (AtomBomb, HydrogenBomb): ghost is preserved after placement so user can place multiple or keep selection (Enter/key confirm). */
 // MoWorld: o modo de construção fica ativo depois de construir (cidades,
-// navios, bombas…); sai tocando de novo no botão da barra (ou Esc).
+// navios…); sai tocando de novo no botão da barra (ou Esc). Bombas e MIRV
+// fecham o seletor pelo endsPlacement do último lançamento do lote (fechar
+// aqui cancelaria os outros alvos do mesmo lote).
 export function shouldPreserveGhostAfterBuild(unitType: UnitType): boolean {
   void unitType;
   return true;
@@ -398,7 +400,8 @@ export class BuildPreviewController implements Controller {
       }
       this.requestConfirmStructure(
         new MouseUpEvent(this.mousePos.x, this.mousePos.y),
-        e.endsPlacement,
+        // MoWorld: bomba lançada direto (Enter) também fecha o seletor.
+        e.endsPlacement || isNukeType(this.uiState.ghostStructure),
       );
     });
 
@@ -1604,12 +1607,13 @@ export class BuildPreviewController implements Controller {
           );
           return;
         }
-        this.nukeTargets.push(tile);
-        this.emitNukeBatch();
+        // MoWorld: MIRV é um por vez — escolheu o alvo, já lança.
+        this.nukeTargets = [tile];
+        this.launchNukeTargets();
       })
       .catch(() => {
-        this.nukeTargets.push(tile);
-        this.emitNukeBatch();
+        this.nukeTargets = [tile];
+        this.launchNukeTargets();
       });
   }
 
@@ -1620,15 +1624,16 @@ export class BuildPreviewController implements Controller {
       return;
     }
     const preventStacking = !!this.uiState.preventStacking;
-    for (const tile of this.nukeTargets) {
+    this.nukeTargets.forEach((tile, i) => {
       this.pendingConfirmations.push({
         tile,
         ghostType: type as PendingConfirmation["ghostType"],
         preventStacking,
         ghostGeneration: this.ghostGeneration,
-        endsPlacement: false,
+        // MoWorld: o último lançamento do lote fecha o seletor.
+        endsPlacement: i === this.nukeTargets.length - 1,
       });
-    }
+    });
     this.nukeTargets = [];
     this.emitNukeBatch();
     this.processPendingConfirmations();
