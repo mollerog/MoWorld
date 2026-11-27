@@ -199,14 +199,14 @@ describe("Nation economy at the start", () => {
     },
   );
 
-  // A MIRV and a hydrogen bomb cost 30M: Hard saves for it within 5 minutes of income, Impossible
+  // A MIRV and a hydrogen bomb cost 55M (MoWorld MIRV: 50M): Hard saves for it within 5 minutes of income, Impossible
   // within 6, and income earned so far counts twice as the current rate
   it.each([
     [Difficulty.Medium, 4, 0n, 4_200_000n],
-    [Difficulty.Hard, 4, 2_900_000n, 1_000_000n],
-    [Difficulty.Hard, 4, 3_000_000n, 3_400_000n],
-    [Difficulty.Impossible, 5, 2_400_000n, 1_000_000n],
-    [Difficulty.Impossible, 5, 2_500_000n, 3_000_000n],
+    [Difficulty.Hard, 4, 5_300_000n, 1_000_000n],
+    [Difficulty.Hard, 4, 5_500_000n, 3_400_000n],
+    [Difficulty.Impossible, 5, 4_400_000n, 1_000_000n],
+    [Difficulty.Impossible, 5, 4_600_000n, 3_000_000n],
   ])(
     "%s: with %i cities and %i gold earned in the first minute, the next city feels like %i",
     (difficulty, owned, income, perceived) => {
@@ -372,8 +372,8 @@ describe("Nation structure upgrades", () => {
     (difficulty) => {
       const { nation, cityLevels } = withCities(difficulty);
       expect(cityLevels).toBeGreaterThan(900);
-      expect(nation.gold()).toBeGreaterThanOrEqual(30_000_000n);
-      expect(nation.gold()).toBeLessThan(31_000_000n);
+      expect(nation.gold()).toBeGreaterThanOrEqual(55_000_000n);
+      expect(nation.gold()).toBeLessThan(56_000_000n);
     },
   );
 
@@ -396,11 +396,11 @@ describe("Nation structure upgrades", () => {
   });
 });
 
-// After first saving up a MIRV and a hydrogen bomb (30M), structures pause every other 15s
+// After first saving up a MIRV and a hydrogen bomb (55M), structures pause every other 15s
 describe("Nation structure pauses after saving up", () => {
   it.each([
-    [40_000_000n, true],
-    [60_000_000n, false],
+    [65_000_000n, true],
+    [115_000_000n, false],
   ])("with %i gold, pauses: %s", (gold, paused) => {
     const { game, nation, behavior } = setupCoast({
       difficulty: Difficulty.Hard,

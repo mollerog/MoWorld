@@ -406,6 +406,8 @@ export interface Player extends PlayerLike {
   unitsConstructed(type: UnitType): number;
   /** MoWorld: ticks até poder lançar outro MIRV (0 = pode). */
   mirvCooldownTicks(): number;
+  /** MoWorld: MIRVs que ainda pode lançar na partida (limite por jogador). */
+  mirvsLeft(): number;
   /** MoWorld: ticks de proteção contra MIRV depois de receber um (0 = sem). */
   mirvShieldTicks(): number;
   /** MoWorld: alguém lançou um MIRV neste jogador agora. */

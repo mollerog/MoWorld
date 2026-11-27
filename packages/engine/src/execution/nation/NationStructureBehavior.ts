@@ -899,7 +899,8 @@ export class NationStructureBehavior {
       return this.cost(UnitType.HydrogenBomb);
     }
 
-    const mirvEnabled = !config.isUnitDisabled(UnitType.MIRV);
+    const mirvEnabled =
+      !config.isUnitDisabled(UnitType.MIRV) && this.player.mirvsLeft() > 0;
     const hydroEnabled = !config.isUnitDisabled(UnitType.HydrogenBomb);
     const atomEnabled = !config.isUnitDisabled(UnitType.AtomBomb);
 

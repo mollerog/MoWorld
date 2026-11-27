@@ -53,7 +53,7 @@ async function setupDuel(withThirdPlayer = false) {
   conquerRect(game, nation, 0, 0, 15, 15);
   nation.buildUnit(UnitType.MissileSilo, game.ref(5, 5), {});
   // More than a MIRV and a hydrogen bomb cost, so it isn't saving up for one
-  nation.addGold(40_000_000n);
+  nation.addGold(60_000_000n); // MoWorld: acima de MIRV (50M) + hidrogênio
   conquerRect(game, human, ISLAND.min, ISLAND.min, ISLAND.max, ISLAND.max);
 
   return { game, nation, human };

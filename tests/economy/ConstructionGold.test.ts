@@ -73,10 +73,10 @@ describe("Construction economy", () => {
 
   test("MIRV gets more expensive with each launch", () => {
     expect(game.config().unitInfo(UnitType.MIRV).cost(game, other)).toBe(
-      25_000_000n,
+      50_000_000n,
     );
 
-    player.addGold(100_000_000n);
+    player.addGold(200_000_000n);
 
     player.conquer(game.ref(1, 1));
     player.buildUnit(UnitType.MissileSilo, game.ref(1, 1), {});
@@ -93,10 +93,10 @@ describe("Construction economy", () => {
 
     // MoWorld: o preço dobra só para quem lançou.
     expect(game.config().unitInfo(UnitType.MIRV).cost(game, player)).toBe(
-      50_000_000n,
+      100_000_000n,
     );
     expect(game.config().unitInfo(UnitType.MIRV).cost(game, other)).toBe(
-      25_000_000n,
+      50_000_000n,
     );
   });
 });

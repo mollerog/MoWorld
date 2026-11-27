@@ -859,7 +859,10 @@ export class NationNukeBehavior {
     }
 
     // If MIRVs are disabled, return the actual cost
-    if (this.game.config().isUnitDisabled(UnitType.MIRV)) {
+    if (
+      this.game.config().isUnitDisabled(UnitType.MIRV) ||
+      this.player.mirvsLeft() <= 0
+    ) {
       return true;
     }
 

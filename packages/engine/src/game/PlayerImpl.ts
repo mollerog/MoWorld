@@ -1561,7 +1561,19 @@ export class PlayerImpl implements Player {
     if (unitType === UnitType.MIRV && this.mirvCooldownTicks() > 0) {
       return false;
     }
+    if (unitType === UnitType.MIRV && this.mirvsLeft() <= 0) {
+      return false;
+    }
     return true;
+  }
+
+  /** MoWorld: quantos MIRVs este jogador ainda pode lançar na partida. */
+  mirvsLeft(): number {
+    return Math.max(
+      0,
+      this.mg.config().maxMirvsPerPlayer() -
+        this.unitsConstructed(UnitType.MIRV),
+    );
   }
 
   mirvShieldTicks(): number {
@@ -1700,6 +1712,7 @@ export class PlayerImpl implements Player {
         ...(u === UnitType.MIRV && this.mirvCooldownTicks() > 0
           ? { cooldownTicks: this.mirvCooldownTicks() }
           : {}),
+        ...(u === UnitType.MIRV ? { remaining: this.mirvsLeft() } : {}),
         ...(u === UnitType.MIRV && mirvShield > 0
           ? { targetShieldTicks: mirvShield }
           : {}),

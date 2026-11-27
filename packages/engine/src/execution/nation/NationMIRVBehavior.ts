@@ -115,6 +115,8 @@ export function mirvGetsThrough(
 
 /** Whether a MIRV would get through at the land or city leader, the players nations MIRV. */
 export function isMirvWorthSavingFor(game: Game, player: Player): boolean {
+  // MoWorld: já lançou os MIRVs da partida; não junta mais ouro para isso.
+  if (player.mirvsLeft() <= 0) return false;
   let landLeader: Player | null = null;
   let cityLeader: Player | null = null;
   for (const p of validMirvTargets(game, player)) {

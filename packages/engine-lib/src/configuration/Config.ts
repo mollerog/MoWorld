@@ -295,6 +295,14 @@ export class Config {
     return 30 * 10;
   }
 
+  /**
+   * MoWorld: quantos MIRVs cada jogador (você ou nação) pode lançar na
+   * partida inteira: o 1º custa 50M, o 2º 100M, e acabou.
+   */
+  maxMirvsPerPlayer(): number {
+    return 2;
+  }
+
   /** MoWorld: espera entre dois MIRVs do mesmo jogador (5 minutos). */
   mirvCooldown(): Tick {
     return this.isMoWorldTest() ? TEST_WAIT : 5 * 60 * 10;

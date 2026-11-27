@@ -1,5 +1,5 @@
-// MoWorld: MIRV com recarga de 5 minutos por jogador e preço que dobra a
-// cada lançamento (25M, 50M, 100M, ...).
+// MoWorld: MIRV com recarga de 5 minutos por jogador, só 2 por partida:
+// o 1º custa 50M e o 2º 100M.
 import {
   PlayerInfo,
   PlayerType,
@@ -40,9 +40,9 @@ describe("MoWorld MIRV nerf", () => {
     while (game.inSpawnPhase()) game.executeNextTick();
   });
 
-  test("preço dobra por jogador e recarga de 5 minutos", () => {
+  test("50M, depois 100M, recarga de 5 minutos e no máximo 2 por partida", () => {
     const tile = game.ref(50, 50);
-    expect(mirvCost(attacker)).toBe(25_000_000n);
+    expect(mirvCost(attacker)).toBe(50_000_000n);
     expect(attacker.canBuild(UnitType.MIRV, tile)).not.toBe(false);
 
     const before = attacker.gold();
@@ -50,11 +50,11 @@ describe("MoWorld MIRV nerf", () => {
     game.executeNextTick();
     game.executeNextTick();
     expect(attacker.unitsConstructed(UnitType.MIRV)).toBe(1);
-    expect(before - attacker.gold()).toBeGreaterThanOrEqual(25_000_000n);
+    expect(before - attacker.gold()).toBeGreaterThanOrEqual(50_000_000n);
 
-    // Segundo custa o dobro; o alvo, que não lançou nenhum, continua 25M.
-    expect(mirvCost(attacker)).toBe(50_000_000n);
-    expect(mirvCost(target)).toBe(25_000_000n);
+    // Segundo custa 100M; o alvo, que não lançou nenhum, continua 50M.
+    expect(mirvCost(attacker)).toBe(100_000_000n);
+    expect(mirvCost(target)).toBe(50_000_000n);
 
     // Em recarga: não pode lançar, e a lista de construções diz quanto falta.
     expect(attacker.canBuild(UnitType.MIRV, tile)).toBe(false);
@@ -74,7 +74,40 @@ describe("MoWorld MIRV nerf", () => {
     game.executeNextTick();
     game.executeNextTick();
     expect(attacker.unitsConstructed(UnitType.MIRV)).toBe(2);
-    expect(mirvCost(attacker)).toBe(100_000_000n);
+
+    // Acabou: nem depois da recarga, nem com ouro sobrando, sai um terceiro.
+    executeTicks(game, 3100);
+    const tile3 = Array.from(target.tiles())[0] ?? game.ref(20, 20);
+    if (!target.isAlive()) target.conquer(tile3);
+    expect(attacker.gold()).toBeGreaterThan(200_000_000n);
+    expect(attacker.canBuild(UnitType.MIRV, tile3)).toBe(false);
+    const after = attacker
+      .buildableUnits(tile3)
+      .find((u) => u.type === UnitType.MIRV)!;
+    expect(after.remaining).toBe(0);
+    expect(after.canBuild).toBe(false);
+    game.addExecution(new MirvExecution(attacker, tile3));
+    game.executeNextTick();
+    game.executeNextTick();
+    expect(attacker.unitsConstructed(UnitType.MIRV)).toBe(2);
+  });
+
+  test("o limite vale também para as nações", async () => {
+    const g = await setup("plains", { instantBuild: true });
+    g.addPlayer(new PlayerInfo("n", PlayerType.Nation, null, "n_id"));
+    const n = g.player("n_id");
+    for (let x = 5; x < 15; x++)
+      for (let y = 5; y < 15; y++) n.conquer(g.ref(x, y));
+    n.buildUnit(UnitType.MissileSilo, g.ref(10, 10), {});
+    n.addGold(1_000_000_000n);
+    while (g.inSpawnPhase()) g.executeNextTick();
+    expect(n.mirvsLeft()).toBe(2);
+    // Simula dois MIRVs já lançados por ela.
+    const record = n as unknown as { recordUnitConstructed(t: UnitType): void };
+    record.recordUnitConstructed(UnitType.MIRV);
+    record.recordUnitConstructed(UnitType.MIRV);
+    expect(n.mirvsLeft()).toBe(0);
+    expect(n.canBuild(UnitType.MIRV, g.ref(50, 50))).toBe(false);
   });
 
   test("dois MIRVs no mesmo alvo ao mesmo tempo: só o primeiro sai", () => {

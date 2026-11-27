@@ -82,7 +82,7 @@ async function setupFront(
 }
 
 /** More than a MIRV and a hydrogen bomb cost, so the nation isn't saving up for one */
-const RICH = 40_000_000n;
+const RICH = 60_000_000n; // MoWorld: acima de MIRV (50M) + hidrogênio (5M)
 
 /** A nuke behavior for a nation with a silo at (5, 5) and `gold`. */
 function nukeBehavior(

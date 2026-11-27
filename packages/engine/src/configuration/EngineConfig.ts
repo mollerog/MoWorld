@@ -403,10 +403,9 @@ export class EngineConfig extends Config {
           ) {
             return 0n;
           }
-          // MoWorld: o preço dobra a cada MIRV que o próprio jogador lançou
-          // (25M, 50M, 100M, ...), em vez de subir 15M por MIRV de qualquer um.
+          // MoWorld: 1º MIRV 50M, 2º 100M (limite em maxMirvsPerPlayer).
           return (
-            25_000_000n * 2n ** BigInt(player.unitsConstructed(UnitType.MIRV))
+            50_000_000n * 2n ** BigInt(player.unitsConstructed(UnitType.MIRV))
           );
         };
       case UnitType.MissileSilo:

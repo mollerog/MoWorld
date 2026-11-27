@@ -557,6 +557,14 @@ export class UnitDisplay extends LitElement implements Controller {
     return 0;
   }
 
+  /** MoWorld: o jogador já lançou todos os MIRVs da partida. */
+  private exhausted(item: UnitType): boolean {
+    for (const bu of this.playerBuildables ?? []) {
+      if (bu.type === item) return bu.remaining === 0;
+    }
+    return false;
+  }
+
   private cooldownLabel(item: UnitType): string | null {
     const ticks = this.cooldownTicks(item);
     if (ticks <= 0) return null;
@@ -578,7 +586,8 @@ export class UnitDisplay extends LitElement implements Controller {
         return (
           this.cost(item) <= (player?.gold() ?? 0n) &&
           (player?.units(UnitType.MissileSilo).length ?? 0) > 0 &&
-          this.cooldownTicks(item) === 0
+          this.cooldownTicks(item) === 0 &&
+          !this.exhausted(item)
         );
       case UnitType.Warship:
         return (
@@ -874,16 +883,20 @@ export class UnitDisplay extends LitElement implements Controller {
                  no MIRV em recarga, o tempo que falta. -->
             <span
               class="hidden text-[11px] font-extrabold tabular-nums leading-none mw-unit-cost ${
-                this.cooldownLabel(unitType) !== null
-                  ? "text-amber-300"
-                  : this.canAfford(unitType)
-                    ? "text-slate-300"
-                    : "text-red-400"
+                this.exhausted(unitType)
+                  ? "text-slate-500"
+                  : this.cooldownLabel(unitType) !== null
+                    ? "text-amber-300"
+                    : this.canAfford(unitType)
+                      ? "text-slate-300"
+                      : "text-red-400"
               }"
               >${
-                this.cooldownLabel(unitType) !== null
-                  ? `⏳${this.cooldownLabel(unitType)}`
-                  : renderNumber(this.cost(unitType))
+                this.exhausted(unitType)
+                  ? "Esgotado"
+                  : this.cooldownLabel(unitType) !== null
+                    ? `⏳${this.cooldownLabel(unitType)}`
+                    : renderNumber(this.cost(unitType))
               }</span
             >
           </div>
@@ -960,7 +973,10 @@ export class UnitDisplay extends LitElement implements Controller {
         ${
           tooltip.unitType === UnitType.MIRV
             ? html`<div class="text-[10px] text-slate-400 px-2">
-                Um a cada 5 min · o preço dobra a cada lançamento
+                Só 2 por partida: 50M e depois 100M · 5 min entre
+                eles${
+                  this.exhausted(UnitType.MIRV) ? " · você já usou os 2" : ""
+                }
               </div>`
             : null
         }

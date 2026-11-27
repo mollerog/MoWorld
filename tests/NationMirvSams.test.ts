@@ -88,9 +88,9 @@ describe("Nations and MIRVs against SAM-covered leaders", () => {
   });
 
   it.each([
-    [Difficulty.Hard, false, 30_000_000n], // a MIRV and a hydrogen bomb
+    [Difficulty.Hard, false, 55_000_000n], // a MIRV and a hydrogen bomb
     [Difficulty.Hard, true, 25_000_000n], // five hydrogen bombs
-    [Difficulty.Easy, true, 30_000_000n],
+    [Difficulty.Easy, true, 55_000_000n],
   ])(
     "%s, leader under SAMs: %s, saves up %i",
     (difficulty, sams, saveUpTarget) => {

@@ -363,6 +363,8 @@ export interface BuildableUnit {
   ghostRailPaths: TileRef[][];
   // MoWorld: ticks que faltam para poder lançar de novo (só MIRV, > 0).
   cooldownTicks?: number;
+  // MoWorld: quantos ainda pode lançar na partida (só MIRV).
+  remaining?: number;
   // MoWorld: dono do lugar está protegido de MIRV por mais N ticks.
   targetShieldTicks?: number;
 }
