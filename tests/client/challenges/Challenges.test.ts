@@ -25,6 +25,18 @@ describe("desafios", () => {
     }
   });
 
+  test("todo desafio tem nível; os de Difícil/Impossível ficam no grupo difícil", () => {
+    for (const c of CHALLENGES)
+      expect(["beginner", "normal", "hard"]).toContain(c.tier);
+    const hard = CHALLENGES.filter((c) => c.tier === "hard").map((c) => c.id);
+    expect(hard).toEqual(
+      expect.arrayContaining(["hard-world", "impossible-world"]),
+    );
+    expect(
+      CHALLENGES.filter((c) => c.tier === "beginner").length,
+    ).toBeGreaterThan(0);
+  });
+
   test("estrelas pelo tempo de jogo", () => {
     expect(starsFor(blitz, 40 * 60)).toBe(1);
     expect(starsFor(blitz, 34 * 60)).toBe(2);

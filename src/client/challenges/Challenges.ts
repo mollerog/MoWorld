@@ -13,8 +13,18 @@ import {
 } from "@openfront/engine-api/game/GameTypes";
 import type { GameConfig } from "@openfront/engine-api/Schemas";
 
+/** MoWorld: nível do desafio, para separar a lista em grupos. */
+export type ChallengeTier = "beginner" | "normal" | "hard";
+
+export const TIER_LABEL: Record<ChallengeTier, string> = {
+  beginner: "Iniciante",
+  normal: "Normal",
+  hard: "Difícil",
+};
+
 export interface ChallengeDef {
   id: string;
+  tier: ChallengeTier;
   emoji: string;
   title: string;
   /** A regra, em uma linha. */
@@ -32,7 +42,30 @@ const NUKES = [UnitType.AtomBomb, UnitType.HydrogenBomb, UnitType.MIRV];
 
 export const CHALLENGES: readonly ChallengeDef[] = [
   {
+    id: "easy-sprint",
+    tier: "beginner",
+    emoji: "🐢",
+    title: "Fácil relâmpago",
+    rule: "Vença no Mundo, no Fácil — o mais rápido que der.",
+    map: GameMapType.World,
+    difficulty: Difficulty.Easy,
+    twoStarsMin: 18,
+    threeStarsMin: 12,
+  },
+  {
+    id: "oceania-rush",
+    tier: "beginner",
+    emoji: "🌏",
+    title: "Volta pela Oceania",
+    rule: "Vença na Oceania (mapa pequeno), no Médio.",
+    map: GameMapType.Oceania,
+    difficulty: Difficulty.Medium,
+    twoStarsMin: 18,
+    threeStarsMin: 12,
+  },
+  {
     id: "blitz-world",
+    tier: "normal",
     emoji: "⚡",
     title: "Blitz no Mundo",
     rule: "Vença no Mundo, no Médio.",
@@ -43,6 +76,7 @@ export const CHALLENGES: readonly ChallengeDef[] = [
   },
   {
     id: "clean-war",
+    tier: "normal",
     emoji: "🕊️",
     title: "Guerra limpa",
     rule: "Vença no Mundo sem bombas nucleares (para ninguém).",
@@ -54,6 +88,7 @@ export const CHALLENGES: readonly ChallengeDef[] = [
   },
   {
     id: "lone-wolf",
+    tier: "normal",
     emoji: "🐺",
     title: "Lobo solitário",
     rule: "Vença no Mundo sem alianças (ninguém se alia).",
@@ -65,6 +100,7 @@ export const CHALLENGES: readonly ChallengeDef[] = [
   },
   {
     id: "europe-rush",
+    tier: "normal",
     emoji: "🏰",
     title: "Corrida na Europa",
     rule: "Vença na Europa, no Médio.",
@@ -74,7 +110,66 @@ export const CHALLENGES: readonly ChallengeDef[] = [
     threeStarsMin: 18,
   },
   {
+    id: "japan-rush",
+    tier: "normal",
+    emoji: "🗾",
+    title: "Corrida no Japão",
+    rule: "Vença no Japão, no Médio.",
+    map: GameMapType.Japan,
+    difficulty: Difficulty.Medium,
+    twoStarsMin: 28,
+    threeStarsMin: 20,
+  },
+  {
+    id: "pangaea",
+    tier: "normal",
+    emoji: "🌋",
+    title: "Pangeia",
+    rule: "Vença no supercontinente Pangeia, no Médio.",
+    map: GameMapType.Pangaea,
+    difficulty: Difficulty.Medium,
+    twoStarsMin: 22,
+    threeStarsMin: 16,
+  },
+  {
+    id: "islands",
+    tier: "normal",
+    emoji: "🏝️",
+    title: "Ilhado",
+    rule: "Vença no Mar do Arquipélago: só se cresce de barco (partida longa).",
+    map: GameMapType.ArchipelagoSea,
+    difficulty: Difficulty.Medium,
+    twoStarsMin: 45,
+    threeStarsMin: 35,
+  },
+  {
+    id: "no-walls",
+    tier: "normal",
+    emoji: "🏗️",
+    title: "Sem muralha",
+    rule: "Vença no Mundo sem postos de defesa (para ninguém).",
+    map: GameMapType.World,
+    difficulty: Difficulty.Medium,
+    twoStarsMin: 35,
+    threeStarsMin: 25,
+    disabledUnits: [UnitType.DefensePost],
+  },
+  {
+    id: "dry-land",
+    tier: "normal",
+    emoji: "⚓",
+    title: "Terra firme",
+    rule: "Vença no Mundo sem portos nem navios de guerra (para ninguém).",
+    map: GameMapType.World,
+    difficulty: Difficulty.Medium,
+    twoStarsMin: 35,
+    threeStarsMin: 25,
+    disabledUnits: [UnitType.Port, UnitType.Warship],
+  },
+
+  {
     id: "giant-world",
+    tier: "hard",
     emoji: "🌍",
     title: "Mundo Gigante",
     rule: "Vença no Mapa-múndi Gigante, no Médio.",
@@ -85,6 +180,7 @@ export const CHALLENGES: readonly ChallengeDef[] = [
   },
   {
     id: "hard-world",
+    tier: "hard",
     emoji: "🔥",
     title: "Difícil",
     rule: "Vença no Mundo, no Difícil.",
@@ -95,6 +191,7 @@ export const CHALLENGES: readonly ChallengeDef[] = [
   },
   {
     id: "impossible-world",
+    tier: "hard",
     emoji: "💀",
     title: "Impossível",
     rule: "Vença no Mundo, no Impossível.",
