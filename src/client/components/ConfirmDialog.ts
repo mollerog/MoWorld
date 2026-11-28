@@ -34,6 +34,8 @@ export class ConfirmDialog extends LitElement {
   @property() textareaPlaceholder = "";
   @property() confirmText = "";
   @property() cancelText = "";
+  /** MoWorld: terceiro botão opcional (dispara o evento "extra"). */
+  @property() extraText = "";
   @property({ type: Boolean }) disabled = false;
   @property({ type: Boolean }) showClose = false;
   @property({ type: Boolean }) wide = false;
@@ -128,6 +130,18 @@ export class ConfirmDialog extends LitElement {
               : ""
           }
           ${
+            this.extraText
+              ? html`<button
+                  data-dialog-extra
+                  @click=${() => this.handleExtra()}
+                  ?disabled=${this.disabled}
+                  class="mb-3 w-full px-4 py-2.5 text-xs font-bold uppercase tracking-wider rounded-xl bg-sky-600 text-white hover:bg-sky-700 transition-all disabled:opacity-50 disabled:pointer-events-none border-0"
+                >
+                  ${this.extraText}
+                </button>`
+              : ""
+          }
+          ${
             this.buttons === "none"
               ? ""
               : html`<div class="flex gap-3">
@@ -160,6 +174,11 @@ export class ConfirmDialog extends LitElement {
     this.dispatchEvent(
       new CustomEvent("confirm", { detail: { text: this.text } }),
     );
+    this.text = "";
+  }
+
+  private handleExtra() {
+    this.dispatchEvent(new CustomEvent("extra"));
     this.text = "";
   }
 

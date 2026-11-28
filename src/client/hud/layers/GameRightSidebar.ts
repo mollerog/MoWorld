@@ -10,15 +10,20 @@ import "../../components/OvertimePanel";
 import { Controller } from "../../Controller";
 import { isDesktopShell } from "../../DesktopShell";
 import { gamePortal } from "../../GamePortal";
-import { showInGameAlert, showInGameConfirm } from "../../InGameModal";
+import {
+  showInGameAlert,
+  showInGameChoice,
+  showInGameConfirm,
+} from "../../InGameModal";
 import { TogglePauseIntentEvent } from "../../InputHandler";
+import { peerSession } from "../../peer/PeerSession";
+import { canPlayAgain, requestPlayAgain } from "../../PlayAgain";
 import { PauseGameIntentEvent, SendWinnerEvent } from "../../Transport";
 import { shareGame } from "../../utilities/ShareGame";
 import { homeHref, showToast, translateText } from "../../Utils";
 import { GameView } from "../../view";
 import { ImmunityBarVisibleEvent } from "./ImmunityTimer";
 import { ShowReplayPanelEvent } from "./ReplayPanel";
-import { peerSession } from "../../peer/PeerSession";
 import { ShowSettingsModalEvent } from "./SettingsModal";
 import { SpawnBarVisibleEvent } from "./SpawnTimer";
 const exitIcon = assetUrl("images/ExitIconWhite.svg");
@@ -283,7 +288,26 @@ export class GameRightSidebar extends LitElement implements Controller {
 
   private async onExitButtonClick() {
     const isAlive = this.game.myPlayer()?.isAlive();
-    if (isAlive) {
+    // MoWorld: no solo, sair pergunta se quer sair ou recomeçar a partida
+    // (mesmo mapa e configurações, ou o mesmo desafio).
+    if (canPlayAgain()) {
+      const choice = await showInGameChoice(
+        isAlive
+          ? "Sair da partida ou recomeçar do zero?"
+          : "Sair ou jogar de novo?",
+        {
+          heading: "Sair",
+          confirmText: "Sair",
+          extraText: "↻ Recomeçar partida",
+        },
+      );
+      if (choice === "cancel") return;
+      if (choice === "extra") {
+        await gamePortal.gameplayStop();
+        requestPlayAgain();
+        return;
+      }
+    } else if (isAlive) {
       const isConfirmed = await showInGameConfirm(
         translateText("help_modal.exit_confirmation"),
       );

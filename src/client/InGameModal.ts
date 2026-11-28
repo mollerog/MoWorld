@@ -16,20 +16,45 @@ import { translateText } from "./Utils";
  * resume it once dismissed.
  */
 function showDialog(props: Partial<ConfirmDialog>): Promise<boolean> {
+  return showChoiceDialog(props).then((choice) => choice === "confirm");
+}
+
+type DialogChoice = "confirm" | "extra" | "cancel";
+
+function showChoiceDialog(
+  props: Partial<ConfirmDialog>,
+): Promise<DialogChoice> {
   const dialog = document.createElement("confirm-dialog") as ConfirmDialog;
   Object.assign(dialog, props);
 
   void gamePortal.gameplayStop();
   document.body.appendChild(dialog);
 
-  return new Promise<boolean>((resolve) => {
-    const done = (result: boolean) => {
+  return new Promise<DialogChoice>((resolve) => {
+    const done = (result: DialogChoice) => {
       dialog.remove();
       void gamePortal.gameplayStart();
       resolve(result);
     };
-    dialog.addEventListener("confirm", () => done(true));
-    dialog.addEventListener("cancel", () => done(false));
+    dialog.addEventListener("confirm", () => done("confirm"));
+    dialog.addEventListener("extra", () => done("extra"));
+    dialog.addEventListener("cancel", () => done("cancel"));
+  });
+}
+
+/**
+ * MoWorld: confirmação com um terceiro botão (`extraText`). Resolve com o
+ * botão escolhido.
+ */
+export function showInGameChoice(
+  message: string,
+  options: Partial<ConfirmDialog> & { extraText: string },
+): Promise<DialogChoice> {
+  return showChoiceDialog({
+    message,
+    variant: "danger",
+    buttons: "confirmCancel",
+    ...options,
   });
 }
 
