@@ -53,6 +53,17 @@ export interface ChallengeDef {
 export type ChallengeGoal =
   /** Eliminar a nação vizinha sorteada antes do prazo. */
   | { kind: "hunt"; deadlineMin: number }
+  /**
+   * Caçador II e III: depois de `prepMin` minutos de preparo, `targets`
+   * alvos sorteados um depois do outro (ver challenges/Hunt.ts), cada um com
+   * `deadlineMin` minutos. Só conta se for você quem elimina o alvo.
+   */
+  | {
+      kind: "huntSeries";
+      prepMin: number;
+      deadlineMin: number;
+      targets: number;
+    }
   /** Estar vivo depois de tantos minutos; estrelas pela % da terra. */
   | {
       kind: "survive";
@@ -239,15 +250,41 @@ export const CHALLENGES: readonly ChallengeDef[] = [
 
   {
     id: "hunter",
-    tier: "normal",
+    tier: "beginner",
     emoji: "🎯",
-    title: "Caçador",
-    rule: "Elimine a nação vizinha sorteada em até 10 minutos.",
+    title: "Caçador I",
+    rule: "Elimine a nação mais perto de você em até 10 minutos.",
     map: GameMapType.World,
     difficulty: Difficulty.Medium,
     twoStarsMin: 7.5,
     threeStarsMin: 5,
     goal: { kind: "hunt", deadlineMin: 10 },
+  },
+  {
+    id: "hunter-2",
+    tier: "normal",
+    emoji: "🎯",
+    title: "Caçador II",
+    rule: "10 minutos para se preparar. Depois sai um alvo sorteado no seu continente (fora das 3 maiores nações): elimine em até 10 minutos. Só vale se for você quem elimina.",
+    map: GameMapType.World,
+    difficulty: Difficulty.Medium,
+    // Estrelas pelo tempo depois que o alvo aparece.
+    twoStarsMin: 7.5,
+    threeStarsMin: 5,
+    goal: { kind: "huntSeries", prepMin: 10, deadlineMin: 10, targets: 1 },
+  },
+  {
+    id: "hunter-3",
+    tier: "hard",
+    emoji: "🎯",
+    title: "Caçador III",
+    rule: "5 minutos para se preparar. Depois, 3 alvos sorteados um atrás do outro, 5 minutos para cada. Só vale se for você quem elimina.",
+    map: GameMapType.World,
+    difficulty: Difficulty.Medium,
+    // Estrelas pelo tempo somado dos 3 alvos.
+    twoStarsMin: 10,
+    threeStarsMin: 7,
+    goal: { kind: "huntSeries", prepMin: 5, deadlineMin: 5, targets: 3 },
   },
   {
     id: "economy",
@@ -506,6 +543,9 @@ export function evaluateGoal(
         text: `🎯 Elimine ${s.target?.name ?? "…"} · ${formatMinutes(deadline - s.elapsedSeconds)}`,
       };
     }
+    case "huntSeries":
+      // Tem estado próprio (alvos, etapa): challenges/Hunt.ts.
+      throw new Error("huntSeries usa stepHunt");
     case "survive": {
       if (!s.meAlive) {
         return {

@@ -5,6 +5,7 @@
 // é cumprido ou falha, o jogo pausa e aparece o resultado, com as estrelas ou
 // o motivo da falha. Sem desafio, ou sem objetivo a mostrar, não aparece nada.
 import { PlayerType } from "@openfront/engine-api/game/GameTypes";
+import { GameUpdateType } from "@openfront/engine-api/game/GameUpdates";
 import { EventBus } from "@openfront/shared/EventBus";
 import { html, LitElement, nothing } from "lit";
 import { customElement, state } from "lit/decorators.js";
@@ -19,9 +20,17 @@ import {
   pickHuntTarget,
   recordWin,
 } from "../../challenges/Challenges";
+import {
+  HUNT_START,
+  HuntGoal,
+  HuntState,
+  huntCandidates,
+  stepHunt,
+} from "../../challenges/Hunt";
 import { Controller } from "../../Controller";
 import { peerSession } from "../../peer/PeerSession";
 import { canPlayAgain, requestPlayAgain } from "../../PlayAgain";
+import { GoToPlayerEvent } from "../../TransformHandler";
 import { PauseGameIntentEvent } from "../../Transport";
 import { homeHref } from "../../Utils";
 import { GameView, PlayerView } from "../../view";
@@ -33,6 +42,9 @@ type Outcome =
   | { won: false; def: GoalDef; reason: string };
 
 const TARGET_KEY = "moworld.huntTarget.";
+const HUNT_KEY = "moworld.huntSeries.";
+/** Quanto tempo o aviso fica em destaque quando aparece um alvo novo. */
+const FLASH_MS = 5000;
 
 @customElement("moworld-challenge-objective")
 export class ChallengeObjective extends LitElement implements Controller {
@@ -49,19 +61,23 @@ export class ChallengeObjective extends LitElement implements Controller {
   @state()
   private anchor: { top: number; right: number } | null = null;
 
+  /** Até quando o aviso fica em destaque (alvo novo do Caçador II/III). */
+  @state()
+  private flashUntil = 0;
+
   /** Já terminou (resultado mostrado, mesmo que fechado para continuar). */
   private finished = false;
   private targetID: string | null = null;
+  private hunt: HuntState | null = null;
+  /** Terra ligada à sua (por terra), calculada uma vez por partida. */
+  private landMask: Uint8Array | null = null;
+  private lastAnchorAt = 0;
 
   createRenderRoot() {
     return this;
   }
 
   init() {}
-
-  getTickIntervalMs() {
-    return 500;
-  }
 
   tick() {
     if (!this.game) return;
@@ -85,7 +101,11 @@ export class ChallengeObjective extends LitElement implements Controller {
 
   private setText(next: string | null) {
     if (next !== this.text) this.text = next;
-    if (next !== null) this.placeAnchor();
+    // A posição só muda com o layout: basta conferir a cada meio segundo.
+    if (next !== null && performance.now() - this.lastAnchorAt > 500) {
+      this.lastAnchorAt = performance.now();
+      this.placeAnchor();
+    }
   }
 
   /**
@@ -138,6 +158,10 @@ export class ChallengeObjective extends LitElement implements Controller {
       this.setText(null);
       return;
     }
+    if (def.goal.kind === "huntSeries") {
+      this.tickHunt(def as ChallengeDef & { goal: HuntGoal }, me);
+      return;
+    }
     const target = def.goal.kind === "hunt" ? this.huntTarget(me) : null;
     if (def.goal.kind === "hunt" && target === null) {
       this.setText("🎯 Sorteando o alvo…");
@@ -148,6 +172,13 @@ export class ChallengeObjective extends LitElement implements Controller {
       this.setText(status.text);
       return;
     }
+    this.finish(def, status);
+  }
+
+  private finish(
+    def: GoalDef,
+    status: Exclude<ReturnType<typeof evaluateGoal>, { status: "running" }>,
+  ) {
     this.finished = true;
     this.setText(null);
     this.outcome =
@@ -194,6 +225,107 @@ export class ChallengeObjective extends LitElement implements Controller {
     };
   }
 
+  /** Caçador II/III: um passo por tick (as eliminações chegam por tick). */
+  private tickHunt(def: ChallengeDef & { goal: HuntGoal }, me: PlayerView) {
+    const key = HUNT_KEY + this.game.gameID();
+    if (this.hunt === null) {
+      try {
+        const raw = localStorage.getItem(key);
+        this.hunt = raw ? (JSON.parse(raw) as HuntState) : { ...HUNT_START };
+      } catch {
+        this.hunt = { ...HUNT_START };
+      }
+    }
+    const conquests = (
+      this.game.updatesSinceLastTick()?.[GameUpdateType.ConquestEvent] ?? []
+    ).map((c) => ({ conquerorId: c.conquerorId, conqueredId: c.conqueredId }));
+    const views = this.game.playerViews();
+    const byId = (id: string) => views.find((p) => p.id() === id);
+    const step = stepHunt(def, this.hunt, {
+      now: this.game.elapsedGameSeconds(),
+      myID: me.id(),
+      meAlive: me.isAlive(),
+      conquests,
+      isAlive: (id) => byId(id)?.isAlive() ?? false,
+      name: (id) => byId(id)?.displayName() ?? id,
+      draw: () => this.drawHuntTarget(me),
+    });
+    if (JSON.stringify(step.state) !== JSON.stringify(this.hunt)) {
+      this.hunt = step.state;
+      try {
+        localStorage.setItem(key, JSON.stringify(step.state));
+      } catch {
+        /* sem armazenamento */
+      }
+    }
+    if (step.revealed !== null) {
+      this.flashUntil = performance.now() + FLASH_MS;
+      const target = byId(step.revealed);
+      if (target) this.eventBus?.emit(new GoToPlayerEvent(target));
+    }
+    if (step.status.status === "running") {
+      this.setText(step.status.text);
+      return;
+    }
+    this.finish(def, step.status);
+  }
+
+  /** Sorteio do Caçador II/III (Hunt.huntCandidates). */
+  private drawHuntTarget(me: PlayerView): string | null {
+    const mask = this.myLand(me);
+    const nations = this.game
+      .players()
+      .filter((p) => p.type() === PlayerType.Nation && p.isAlive())
+      .map((p) => {
+        const l = p.nameLocation();
+        const onLand =
+          mask !== null &&
+          l !== undefined &&
+          this.game.isValidCoord(l.x, l.y) &&
+          mask[this.game.ref(l.x, l.y)] === 1;
+        return { id: p.id(), tiles: p.numTilesOwned(), sameLand: onLand };
+      });
+    const pool = huntCandidates(nations);
+    if (pool.length === 0) return null;
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  /** Terra ligada (por terra) à posição do seu nome. */
+  private myLand(me: PlayerView): Uint8Array | null {
+    const loc = me.nameLocation();
+    if (!loc || !this.game.isValidCoord(loc.x, loc.y)) return this.landMask;
+    const start = this.game.ref(loc.x, loc.y);
+    if (this.landMask !== null && this.landMask[start] === 1) {
+      return this.landMask;
+    }
+    const w = this.game.width();
+    const h = this.game.height();
+    const mask = new Uint8Array(w * h);
+    if (!this.game.isLand(start)) return this.landMask;
+    const queue = new Int32Array(w * h);
+    let head = 0;
+    let tail = 0;
+    queue[tail++] = start;
+    mask[start] = 1;
+    while (head < tail) {
+      const t = queue[head++];
+      const x = t % w;
+      const y = (t - x) / w;
+      const visit = (n: number) => {
+        if (mask[n] === 0 && this.game.isLand(n)) {
+          mask[n] = 1;
+          queue[tail++] = n;
+        }
+      };
+      if (x > 0) visit(t - 1);
+      if (x < w - 1) visit(t + 1);
+      if (y > 0) visit(t - w);
+      if (y < h - 1) visit(t + w);
+    }
+    this.landMask = mask;
+    return mask;
+  }
+
   /** A nação vizinha sorteada, guardada por partida. */
   private huntTarget(me: PlayerView): PlayerView | null {
     const key = TARGET_KEY + this.game.gameID();
@@ -229,6 +361,13 @@ export class ChallengeObjective extends LitElement implements Controller {
     return (
       this.game.playerViews().find((p) => p.id() === this.targetID) ?? null
     );
+  }
+
+  /** Alvo atual do Caçador (para tocar no aviso e ir até ele). */
+  private huntTargetView(): PlayerView | null {
+    const id = this.hunt?.targetID ?? this.targetID;
+    if (!id || !this.game) return null;
+    return this.game.playerViews().find((p) => p.id() === id) ?? null;
   }
 
   private closeAndContinue() {
@@ -313,7 +452,15 @@ export class ChallengeObjective extends LitElement implements Controller {
       this.text === null
         ? nothing
         : html`<div
-            class="pointer-events-none fixed z-[900] rounded-full border border-fuchsia-400/40 bg-slate-900/80 px-3 py-1 text-xs font-bold whitespace-nowrap text-white shadow-lg backdrop-blur-xs ${
+            class="fixed z-[900] rounded-full border px-3 py-1 text-xs font-bold whitespace-nowrap text-white shadow-lg backdrop-blur-xs ${
+              this.huntTargetView()
+                ? "pointer-events-auto cursor-pointer"
+                : "pointer-events-none"
+            } ${
+              performance.now() < this.flashUntil
+                ? "border-amber-300 bg-amber-500/90 animate-pulse"
+                : "border-fuchsia-400/40 bg-slate-900/80"
+            } ${
               this.anchor
                 ? ""
                 : "left-1/2 top-[calc(env(safe-area-inset-top)+138px)] -translate-x-1/2 lg:top-[calc(env(safe-area-inset-top)+86px)]"
@@ -324,6 +471,10 @@ export class ChallengeObjective extends LitElement implements Controller {
                 : ""
             }
             data-challenge-objective
+            @click=${() => {
+              const t = this.huntTargetView();
+              if (t) this.eventBus?.emit(new GoToPlayerEvent(t));
+            }}
           >
             ${this.text}
           </div>`
