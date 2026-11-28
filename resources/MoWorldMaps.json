@@ -1,0 +1,19 @@
+{
+  "_comment": "MoWorld: mapas que entram no jogo além dos 'featured' (ids do Maps.gen.ts). O build offline apaga os outros (scripts/offline-trim-maps.mjs). Os quatro primeiros são usados pelos desafios.",
+  "extra": [
+    "Oceania",
+    "Japan",
+    "Pangaea",
+    "ArchipelagoSea",
+    "Caribbean",
+    "CapeCod",
+    "DanishStraits",
+    "BosphorusStraits",
+    "Italia",
+    "NewZealand",
+    "Caucasus",
+    "EastAsia",
+    "BritanniaClassic",
+    "MilkyWay"
+  ]
+}

@@ -206,3 +206,26 @@ describe("MoWorld: desafios com objetivo (Parte 3)", () => {
     expect(pickHuntTarget({ x: 0, y: 0 }, [])).toBeNull();
   });
 });
+
+describe("MoWorld: mapas que vão no jogo", () => {
+  test("todo mapa de desafio está na lista (senão o build apaga)", async () => {
+    const { CHALLENGES } =
+      await import("../../../src/client/challenges/Challenges");
+    const { listedMaps, maps } =
+      await import("@openfront/engine-api/game/GameTypes");
+    // Os escondidos (Mapa Gigante, tutorial) também ficam no build.
+    const listed = new Set([
+      ...listedMaps.map((m) => m.type),
+      ...maps.filter((m) => m.hidden).map((m) => m.type),
+    ]);
+    for (const c of CHALLENGES) expect(listed, c.id).toContain(c.map);
+  });
+
+  test("os extras do MoWorldMaps.json existem", async () => {
+    const { maps } = await import("@openfront/engine-api/game/GameTypes");
+    const extra = (await import("../../../resources/MoWorldMaps.json")).default
+      .extra;
+    const ids = new Set(maps.map((m) => m.id));
+    for (const id of extra) expect(ids, id).toContain(id);
+  });
+});

@@ -20,13 +20,13 @@ const randomMap = assetUrl("images/RandomMap.webp");
 type MapTab = "featured" | "all" | "atlas" | "favorites";
 
 // Featured grid order: ranked maps first (1 = first), unranked alphabetical.
-const featuredMaps: MapInfo[] = listedMaps
-  .filter((m) => m.categories.includes("featured"))
-  .sort(
-    (a, b) =>
-      (a.featuredRank ?? Number.MAX_SAFE_INTEGER) -
-      (b.featuredRank ?? Number.MAX_SAFE_INTEGER),
-  );
+// MoWorld: a lista do jogo já é curta, então o destaque mostra todos os mapas
+// (os "featured" ranqueados primeiro).
+const featuredMaps: MapInfo[] = [...listedMaps].sort(
+  (a, b) =>
+    (a.featuredRank ?? Number.MAX_SAFE_INTEGER) -
+    (b.featuredRank ?? Number.MAX_SAFE_INTEGER),
+);
 
 function mapsInCategory(category: MapCategory): MapInfo[] {
   return listedMaps.filter((m) => m.categories.includes(category));

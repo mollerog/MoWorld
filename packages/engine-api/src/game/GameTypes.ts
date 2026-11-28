@@ -1,3 +1,4 @@
+import moworldMaps from "resources/MoWorldMaps.json";
 import { AllPlayersStats, ClientID } from "../Schemas";
 
 import { TileRef } from "./GameMap";
@@ -124,9 +125,18 @@ export {
  * The maps players can pick or be dealt: everything but `hidden` ones (the
  * tutorial map), which only code that names them starts.
  */
-// OFFLINE: só os mapas "featured" vão no APK (os outros são apagados do build).
+// OFFLINE: só os mapas "featured" e os de resources/MoWorldMaps.json vão no
+// APK (os outros são apagados do build por scripts/offline-trim-maps.mjs).
+const moworldExtraMaps: ReadonlySet<string> = new Set(moworldMaps.extra);
+
+/** MoWorld: mapa extra (fora dos "featured") que vai no jogo. */
+export function isMoWorldExtraMap(m: MapInfo): boolean {
+  return moworldExtraMaps.has(m.id);
+}
+
 export const listedMaps: readonly MapInfo[] = maps.filter(
-  (m) => !m.hidden && m.categories.includes("featured"),
+  (m) =>
+    !m.hidden && (m.categories.includes("featured") || isMoWorldExtraMap(m)),
 );
 
 export enum GameType {
