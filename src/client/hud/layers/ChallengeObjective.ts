@@ -45,6 +45,10 @@ export class ChallengeObjective extends LitElement implements Controller {
   @state()
   private outcome: Outcome | null = null;
 
+  /** Posição do aviso: no canto, logo abaixo dos botões de pausa/avançar. */
+  @state()
+  private anchor: { top: number; right: number } | null = null;
+
   /** Já terminou (resultado mostrado, mesmo que fechado para continuar). */
   private finished = false;
   private targetID: string | null = null;
@@ -81,6 +85,52 @@ export class ChallengeObjective extends LitElement implements Controller {
 
   private setText(next: string | null) {
     if (next !== this.text) this.text = next;
+    if (next !== null) this.placeAnchor();
+  }
+
+  /**
+   * Canto direito, logo abaixo da barra do tempo/pausa/avançar. Se o painel
+   * de CONTROLE estiver embaixo dela (tela em pé), desce para baixo dele.
+   */
+  private placeAnchor() {
+    const aside = document
+      .querySelector("game-right-sidebar aside")
+      ?.getBoundingClientRect();
+    if (!aside || aside.width === 0) {
+      if (this.anchor !== null) this.anchor = null;
+      return;
+    }
+    const pill = this.querySelector("[data-challenge-objective]");
+    const width = pill?.getBoundingClientRect().width ?? 240;
+    const left = aside.right - width;
+    let top = aside.bottom + 6;
+    const bar = document.querySelector("moworld-control-bar");
+    for (const el of bar
+      ? Array.from(bar.querySelectorAll(":scope > *"))
+      : []) {
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) continue;
+      const overlapsX = r.left < aside.right && r.right > left;
+      const overlapsY = r.top < top + 28 && r.bottom > aside.top;
+      if (overlapsX && overlapsY) top = Math.max(top, r.bottom + 6);
+    }
+    let right = Math.max(window.innerWidth - aside.right, 0) + 8;
+    // Tela em pé: a coluna de construções começa logo abaixo; fica ao lado.
+    const column = Array.from(document.querySelectorAll("unit-display *"))
+      .map((e) => e.getBoundingClientRect())
+      .find((r) => r.height > 100 && r.width > 20 && r.width < 120);
+    if (
+      column &&
+      column.top < top + 28 &&
+      column.bottom > top &&
+      column.left < window.innerWidth - right
+    ) {
+      right = Math.max(right, window.innerWidth - column.left + 6);
+    }
+    const next = { top: Math.round(top), right: Math.round(right) };
+    if (this.anchor?.top !== next.top || this.anchor?.right !== next.right) {
+      this.anchor = next;
+    }
   }
 
   private tickGoal(def: GoalDef, me: PlayerView) {
@@ -263,7 +313,16 @@ export class ChallengeObjective extends LitElement implements Controller {
       this.text === null
         ? nothing
         : html`<div
-            class="pointer-events-none fixed left-1/2 top-[calc(env(safe-area-inset-top)+138px)] lg:top-[calc(env(safe-area-inset-top)+86px)] z-[900] -translate-x-1/2 rounded-full border border-fuchsia-400/40 bg-slate-900/80 px-3 py-1 text-xs font-bold whitespace-nowrap text-white shadow-lg backdrop-blur-xs"
+            class="pointer-events-none fixed z-[900] rounded-full border border-fuchsia-400/40 bg-slate-900/80 px-3 py-1 text-xs font-bold whitespace-nowrap text-white shadow-lg backdrop-blur-xs ${
+              this.anchor
+                ? ""
+                : "left-1/2 top-[calc(env(safe-area-inset-top)+138px)] -translate-x-1/2 lg:top-[calc(env(safe-area-inset-top)+86px)]"
+            }"
+            style=${
+              this.anchor
+                ? `top:${this.anchor.top}px;right:${this.anchor.right}px`
+                : ""
+            }
             data-challenge-objective
           >
             ${this.text}
