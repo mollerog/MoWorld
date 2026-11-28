@@ -106,9 +106,17 @@ export class PlayerExecution implements Execution {
       return;
     }
 
-    const troopInc = this.config.troopIncreaseRate(this.player);
+    let troopInc = this.config.troopIncreaseRate(this.player);
+    let goldFromWorkers = this.config.goldAdditionRate(this.player);
+    // MoWorld, "Começar atrás": tropas e ouro pela metade no começo.
+    if (
+      this.player.type() === PlayerType.Human &&
+      this.mg.elapsedGameSeconds() < this.config.moworldHandicapSeconds()
+    ) {
+      troopInc /= 2;
+      goldFromWorkers /= 2n;
+    }
     this.player.addTroops(troopInc);
-    const goldFromWorkers = this.config.goldAdditionRate(this.player);
     this.player.addGold(goldFromWorkers);
 
     // Record stats

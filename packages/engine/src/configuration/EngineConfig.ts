@@ -719,7 +719,9 @@ export class EngineConfig extends Config {
     // The onboarding tutorial's player starts about half full, where troops
     // grow fastest, so the first attacks take more land.
     if (this._gameConfig.tutorial) return 60_000;
-    return this.hasInfiniteTroopsForInfo(playerInfo) ? 1_000_000 : 25_000;
+    if (this.hasInfiniteTroopsForInfo(playerInfo)) return 1_000_000;
+    // MoWorld, "Começar atrás": metade das tropas iniciais.
+    return this._gameConfig.moworldHandicap ? 12_500 : 25_000;
   }
 
   goldAdditionRate(player: PlayerLike): Gold {

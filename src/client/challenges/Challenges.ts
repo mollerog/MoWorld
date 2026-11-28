@@ -36,6 +36,13 @@ export interface ChallengeDef {
   threeStarsMin: number;
   disabledUnits?: UnitType[];
   noAlliances?: boolean;
+  /** MIRVs na partida para você e para as nações (sem o campo, 2). */
+  humanMirvs?: number;
+  nationMirvs?: number;
+  /** Começa com metade das tropas e ganha pela metade nos primeiros 5 min. */
+  handicap?: boolean;
+  /** Alianças ativas exigidas no momento da vitória. */
+  minAlliances?: number;
 }
 
 const NUKES = [UnitType.AtomBomb, UnitType.HydrogenBomb, UnitType.MIRV];
@@ -166,6 +173,43 @@ export const CHALLENGES: readonly ChallengeDef[] = [
     threeStarsMin: 25,
     disabledUnits: [UnitType.Port, UnitType.Warship],
   },
+  {
+    id: "one-shot",
+    tier: "normal",
+    emoji: "☢️",
+    title: "Um tiro só",
+    rule: "Vença no Mundo com 1 MIRV só para você — as nações não têm nenhum.",
+    map: GameMapType.World,
+    difficulty: Difficulty.Medium,
+    twoStarsMin: 35,
+    threeStarsMin: 25,
+    humanMirvs: 1,
+    nationMirvs: 0,
+  },
+  {
+    id: "behind",
+    tier: "normal",
+    emoji: "👑",
+    title: "Começar atrás",
+    rule: "Vença no Mundo começando com metade das tropas, e com tropas e ouro pela metade nos 5 primeiros minutos.",
+    map: GameMapType.World,
+    difficulty: Difficulty.Medium,
+    twoStarsMin: 40,
+    threeStarsMin: 30,
+    handicap: true,
+  },
+  {
+    id: "diplomat",
+    tier: "normal",
+    emoji: "🤝",
+    title: "Diplomata",
+    rule: "Vença no Mundo com pelo menos 3 alianças ativas na hora da vitória.",
+    map: GameMapType.World,
+    difficulty: Difficulty.Medium,
+    twoStarsMin: 40,
+    threeStarsMin: 30,
+    minAlliances: 3,
+  },
 
   {
     id: "giant-world",
@@ -224,6 +268,9 @@ export function challengeConfig(
   | "disabledUnits"
   | "moworldChallenge"
   | "customAllianceDuration"
+  | "moworldHumanMirvs"
+  | "moworldNationMirvs"
+  | "moworldHandicap"
 > {
   return {
     gameMap: def.map,
@@ -231,7 +278,50 @@ export function challengeConfig(
     disabledUnits: def.disabledUnits ?? [],
     moworldChallenge: def.id,
     ...(def.noAlliances ? { customAllianceDuration: 0 } : {}),
+    ...(def.humanMirvs !== undefined
+      ? { moworldHumanMirvs: def.humanMirvs }
+      : {}),
+    ...(def.nationMirvs !== undefined
+      ? { moworldNationMirvs: def.nationMirvs }
+      : {}),
+    ...(def.handicap ? { moworldHandicap: true } : {}),
   };
+}
+
+/**
+ * O que falta para a vitória contar no desafio (null se nada). Hoje só o
+ * Diplomata: alianças ativas na hora da vitória.
+ */
+export function challengeShortfall(
+  def: ChallengeDef,
+  activeAlliances: number,
+): string | null {
+  if (def.minAlliances !== undefined && activeAlliances < def.minAlliances) {
+    return `Precisava de ${def.minAlliances} alianças ativas na hora da vitória — você tinha ${activeAlliances}.`;
+  }
+  return null;
+}
+
+/** Linha de objetivo mostrada na tela durante a partida (null se nenhuma). */
+export function challengeObjective(
+  def: ChallengeDef,
+  state: { activeAlliances: number; elapsedSeconds: number },
+): string | null {
+  if (def.minAlliances !== undefined) {
+    const n = state.activeAlliances;
+    const ok = n >= def.minAlliances ? " ✓" : "";
+    return `🤝 Alianças: ${n}/${def.minAlliances}${ok}`;
+  }
+  if (def.handicap) {
+    const left = 5 * 60 - state.elapsedSeconds;
+    return left > 0
+      ? `👑 Tropas e ouro pela metade: ${formatMinutes(left)}`
+      : null;
+  }
+  if (def.humanMirvs !== undefined) {
+    return `☢️ ${def.humanMirvs} MIRV só · nações sem MIRV`;
+  }
+  return null;
 }
 
 // -------------------------------------------------------------- recordes

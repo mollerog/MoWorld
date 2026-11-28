@@ -299,8 +299,29 @@ export class Config {
    * MoWorld: quantos MIRVs cada jogador (você ou nação) pode lançar na
    * partida inteira: o 1º custa 50M, o 2º 100M, e acabou.
    */
-  maxMirvsPerPlayer(): number {
+  maxMirvsPerPlayer(player?: PlayerLike): number {
+    const gc = this._gameConfig;
+    if (
+      player?.type() === PlayerType.Human &&
+      gc.moworldHumanMirvs !== undefined
+    ) {
+      return gc.moworldHumanMirvs;
+    }
+    if (
+      player?.type() === PlayerType.Nation &&
+      gc.moworldNationMirvs !== undefined
+    ) {
+      return gc.moworldNationMirvs;
+    }
     return 2;
+  }
+
+  /**
+   * MoWorld, desafio "Começar atrás": você nasce com metade das tropas e, por
+   * estes segundos de jogo, ganha tropas e ouro pela metade.
+   */
+  moworldHandicapSeconds(): number {
+    return this._gameConfig.moworldHandicap ? 5 * 60 : 0;
   }
 
   /** MoWorld: espera entre dois MIRVs do mesmo jogador (5 minutos). */

@@ -322,6 +322,12 @@ export const GameConfigSchema = z.object({
   moworldTest: z.boolean().optional(),
   // MoWorld: desafio do solo (src/client/challenges/Challenges.ts).
   moworldChallenge: z.string().optional(),
+  // MoWorld: limite de MIRVs na partida para você e para as nações
+  // (Config.maxMirvsPerPlayer); sem o campo, 2.
+  moworldHumanMirvs: zb.uint({ max: 2 }).optional(),
+  moworldNationMirvs: zb.uint({ max: 2 }).optional(),
+  // MoWorld: desafio "Começar atrás" (Config.moworldHandicapSeconds).
+  moworldHandicap: z.boolean().optional(),
   // MoWorld: trégua do começo (Config.humanTruceSeconds).
   humanTruce: z.boolean().optional(),
   maxPlayers: zb.uint().optional(),

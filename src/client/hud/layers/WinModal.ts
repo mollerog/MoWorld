@@ -21,6 +21,7 @@ import { fetchUserMeUncached, getUserMe, invalidateUserMe } from "../../Api";
 import {
   ChallengeDef,
   challengeByID,
+  challengeShortfall,
   ChallengeResult,
   formatMinutes,
   recordWin,
@@ -212,8 +213,12 @@ export class WinModal extends LitElement implements Controller {
 
   // MoWorld: resultado do desafio vencido (ver challenges/Challenges.ts).
   @state()
-  private challenge: { def: ChallengeDef; result: ChallengeResult } | null =
-    null;
+  private challenge: {
+    def: ChallengeDef;
+    result: ChallengeResult | null;
+    /** Venceu, mas sem cumprir a condição do desafio. */
+    shortfall: string | null;
+  } | null = null;
 
   constructor() {
     super();
@@ -223,15 +228,32 @@ export class WinModal extends LitElement implements Controller {
     if (this.challenge) return;
     const def = challengeByID(this.game.config().gameConfig().moworldChallenge);
     if (!def) return;
+    const allies = this.game.myPlayer()?.allies().length ?? 0;
+    const shortfall = challengeShortfall(def, allies);
     this.challenge = {
       def,
-      result: recordWin(def, this.game.elapsedGameSeconds()),
+      result:
+        shortfall === null
+          ? recordWin(def, this.game.elapsedGameSeconds())
+          : null,
+      shortfall,
     };
   }
 
   private renderChallenge() {
     const c = this.challenge;
     if (!c) return nothing;
+    if (c.result === null) {
+      return html`<div
+        class="mb-3 rounded-xl border border-red-400/30 bg-red-500/10 p-3 text-center"
+        data-challenge-failed
+      >
+        <div class="text-sm font-bold text-white/80">
+          ${c.def.emoji} ${c.def.title}: desafio não cumprido
+        </div>
+        <div class="mt-1 text-xs text-white/70">${c.shortfall}</div>
+      </div>`;
+    }
     const { stars, seconds, newBest, previous } = c.result;
     return html`<div
       class="mb-3 rounded-xl border border-fuchsia-400/30 bg-fuchsia-500/10 p-3 text-center"

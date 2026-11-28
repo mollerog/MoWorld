@@ -1571,7 +1571,7 @@ export class PlayerImpl implements Player {
   mirvsLeft(): number {
     return Math.max(
       0,
-      this.mg.config().maxMirvsPerPlayer() -
+      this.mg.config().maxMirvsPerPlayer(this) -
         this.unitsConstructed(UnitType.MIRV),
     );
   }

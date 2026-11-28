@@ -32,6 +32,7 @@ import { AttackAlert } from "./layers/AttackAlert";
 import { AttacksDisplay } from "./layers/AttacksDisplay";
 import { AutoSave } from "./layers/AutoSave";
 import { BuildMenu } from "./layers/BuildMenu";
+import { ChallengeObjective } from "./layers/ChallengeObjective";
 import { ChatDisplay } from "./layers/ChatDisplay";
 import { ChatModal } from "./layers/ChatModal";
 import { ControlBar } from "./layers/ControlBar";
@@ -315,6 +316,15 @@ export function createRenderer(
   immunityTimer.game = game;
   immunityTimer.eventBus = eventBus;
 
+  // MoWorld: objetivo do desafio na tela.
+  const challengeObjective = document.querySelector(
+    "moworld-challenge-objective",
+  ) as ChallengeObjective;
+  if (!(challengeObjective instanceof ChallengeObjective)) {
+    console.error("challenge objective not found");
+  }
+  challengeObjective.game = game;
+
   const inGamePromo = document.querySelector("in-game-promo") as InGamePromo;
   if (!(inGamePromo instanceof InGamePromo)) {
     console.error("in-game promo not found");
@@ -444,6 +454,7 @@ export function createRenderer(
     ),
     spawnTimer,
     immunityTimer,
+    challengeObjective,
     gameLeftSidebar,
     unitDisplay,
     gameRightSidebar,

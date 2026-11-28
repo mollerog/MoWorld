@@ -99,3 +99,31 @@ describe("desafios", () => {
     }
   });
 });
+
+describe("MoWorld: desafios da Parte 2", () => {
+  test("Um tiro só e Começar atrás vão para a configuração", async () => {
+    const { challengeByID, challengeConfig } =
+      await import("../../../src/client/challenges/Challenges");
+    const one = challengeConfig(challengeByID("one-shot")!);
+    expect(one.moworldHumanMirvs).toBe(1);
+    expect(one.moworldNationMirvs).toBe(0);
+    expect(challengeConfig(challengeByID("behind")!).moworldHandicap).toBe(
+      true,
+    );
+    expect(challengeConfig(challengeByID("blitz-world")!).moworldHandicap).toBe(
+      undefined,
+    );
+  });
+
+  test("Diplomata: a vitória só conta com 3 alianças", async () => {
+    const { challengeByID, challengeShortfall, challengeObjective } =
+      await import("../../../src/client/challenges/Challenges");
+    const def = challengeByID("diplomat")!;
+    expect(challengeShortfall(def, 2)).toMatch(/3 alianças/);
+    expect(challengeShortfall(def, 3)).toBeNull();
+    expect(challengeShortfall(challengeByID("blitz-world")!, 0)).toBeNull();
+    expect(
+      challengeObjective(def, { activeAlliances: 1, elapsedSeconds: 0 }),
+    ).toBe("🤝 Alianças: 1/3");
+  });
+});

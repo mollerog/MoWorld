@@ -558,6 +558,19 @@ export class UnitDisplay extends LitElement implements Controller {
   }
 
   /** MoWorld: o jogador já lançou todos os MIRVs da partida. */
+  /** MoWorld: regra do MIRV no tooltip (2 por partida, ou 1 em desafio). */
+  private mirvRuleText(): string {
+    const me = this.game?.myPlayer();
+    const max = me ? this.game.config().maxMirvsPerPlayer(me) : 2;
+    const used = this.exhausted(UnitType.MIRV);
+    if (max === 1) {
+      return `Só 1 por partida (50M)${used ? " · você já usou" : ""}`;
+    }
+    return `Só 2 por partida: 50M e depois 100M · 5 min entre eles${
+      used ? " · você já usou os 2" : ""
+    }`;
+  }
+
   private exhausted(item: UnitType): boolean {
     for (const bu of this.playerBuildables ?? []) {
       if (bu.type === item) return bu.remaining === 0;
@@ -973,10 +986,7 @@ export class UnitDisplay extends LitElement implements Controller {
         ${
           tooltip.unitType === UnitType.MIRV
             ? html`<div class="text-[10px] text-slate-400 px-2">
-                Só 2 por partida: 50M e depois 100M · 5 min entre
-                eles${
-                  this.exhausted(UnitType.MIRV) ? " · você já usou os 2" : ""
-                }
+                ${this.mirvRuleText()}
               </div>`
             : null
         }
