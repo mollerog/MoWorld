@@ -19,6 +19,7 @@ import { UIState } from "../UIState";
 // is set up below, so it has to be defined by the time a game renders.
 import "../UserSettingModal";
 import { GameType } from "@openfront/engine-api/game/GameTypes";
+import { CombatLogRecorder } from "../CombatLog";
 import { maybeShowGestureGuide } from "../components/GestureGuide";
 import { MatchHistoryRecorder } from "../MatchHistory";
 import { peerSession } from "../peer/PeerSession";
@@ -456,6 +457,7 @@ export function createRenderer(
     spawnTimer,
     immunityTimer,
     challengeObjective,
+    new CombatLogRecorder(game),
     gameLeftSidebar,
     unitDisplay,
     gameRightSidebar,

@@ -124,6 +124,8 @@ export enum GameUpdateType {
   SpawnPhaseEnd,
   GamePaused,
   DonateEvent,
+  // MoWorld: relatório de combate (ataques que envolvem um jogador humano).
+  CombatLog,
 }
 
 export type GameUpdate =
@@ -149,7 +151,8 @@ export type GameUpdate =
   | EmbargoUpdate
   | SpawnPhaseEndUpdate
   | GamePausedUpdate
-  | DonateEventUpdate;
+  | DonateEventUpdate
+  | CombatLogUpdate;
 
 export interface BonusEventUpdate {
   type: GameUpdateType.BonusEvent;
@@ -184,6 +187,30 @@ export interface ConquestUpdate {
   conquerorId: PlayerID;
   conqueredId: PlayerID;
   gold: Gold;
+}
+
+/**
+ * MoWorld: relatório de combate. Só para ataques entre jogadores (não terra
+ * livre) em que um lado é humano. Tropas em unidades internas (a tela ÷10).
+ *  - start: o ataque começou com `troops` (já somado `merged`, de um ataque
+ *    anterior ao mesmo alvo que ele absorveu).
+ *  - cancel: o novo ataque de `attackerId` e o ataque de `targetId` contra
+ *    ele se anularam em `troops` (os dois lados perdem isso).
+ *  - end: o ataque acabou (`reason`); `spent` gasto tomando `tiles` pedaços,
+ *    `killed` tropas do defensor mortas, `troops` voltaram para casa.
+ */
+export interface CombatLogUpdate {
+  type: GameUpdateType.CombatLog;
+  kind: "start" | "cancel" | "end";
+  attackerId: PlayerID;
+  targetId: PlayerID;
+  troops: number;
+  merged?: number;
+  boat?: boolean;
+  spent?: number;
+  tiles?: number;
+  killed?: number;
+  reason?: "retreat" | "no_troops" | "no_border" | "absorbed" | "ally";
 }
 
 export interface DonateEventUpdate {

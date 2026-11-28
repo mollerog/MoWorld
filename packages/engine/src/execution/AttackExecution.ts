@@ -9,6 +9,7 @@ import {
   TerraNullius,
   UnitType,
 } from "@openfront/engine-api/game/GameTypes";
+import { GameUpdateType } from "@openfront/engine-api/game/GameUpdates";
 import { renderTroops } from "@openfront/engine-lib/Format";
 import { PseudoRandom } from "@openfront/engine-lib/PseudoRandom";
 import {
@@ -61,6 +62,11 @@ export class AttackExecution implements Execution {
   // Reusable neighbor buffers to avoid closures/allocation in hot loops.
   private nbuf: TileRef[] = [0, 0, 0, 0];
   private nbuf2: TileRef[] = [0, 0, 0, 0];
+
+  // MoWorld: relatório de combate (CombatLogUpdate).
+  private logSpent = 0;
+  private logTiles = 0;
+  private logKilled = 0;
 
   constructor(
     private startTroops: number | null = null,
@@ -195,16 +201,19 @@ export class AttackExecution implements Execution {
       if (incoming.attacker() === this.target) {
         // Target has opposing attack, cancel them out
         if (incoming.troops() > this.attack.troops()) {
+          this.logCombat("cancel", this.attack.troops());
           incoming.setTroops(incoming.troops() - this.attack.troops());
           this.attack.delete();
           this.active = false;
           return;
         } else {
+          this.logCombat("cancel", incoming.troops());
           this.attack.setTroops(this.attack.troops() - incoming.troops());
           incoming.delete();
         }
       }
     }
+    let merged = 0;
     for (const outgoing of this._owner.outgoingAttacks()) {
       if (
         outgoing !== this.attack &&
@@ -212,6 +221,7 @@ export class AttackExecution implements Execution {
         // Boat attacks (sourceTile is not null) are not combined with other attacks
         this.attack.sourceTile() === null
       ) {
+        merged += outgoing.troops();
         this.attack.setTroops(this.attack.troops() + outgoing.troops());
         outgoing.delete();
       }
@@ -226,6 +236,10 @@ export class AttackExecution implements Execution {
       this.retreat();
       return;
     }
+    this.logCombat("start", this.attack.troops(), {
+      ...(merged > 0 ? { merged } : {}),
+      ...(this.sourceTile !== null ? { boat: true } : {}),
+    });
 
     // Only now is it known how large the attack the defender actually faces
     // is: a big assault is built by clicking repeatedly, and each click's
@@ -263,6 +277,36 @@ export class AttackExecution implements Execution {
     this.target.updateRelation(this._owner, relationChange);
   }
 
+  /** MoWorld: relatório de combate — só ataques a jogador com um humano. */
+  private logCombat(
+    kind: "start" | "cancel" | "end",
+    troops: number,
+    extra: {
+      merged?: number;
+      boat?: boolean;
+      spent?: number;
+      tiles?: number;
+      killed?: number;
+      reason?: "retreat" | "no_troops" | "no_border" | "absorbed" | "ally";
+    } = {},
+  ) {
+    if (!this.target.isPlayer()) return;
+    if (
+      this._owner.type() !== PlayerType.Human &&
+      this.target.type() !== PlayerType.Human
+    ) {
+      return;
+    }
+    this.mg.addUpdate({
+      type: GameUpdateType.CombatLog,
+      kind,
+      attackerId: this._owner.id(),
+      targetId: this.target.id(),
+      troops,
+      ...extra,
+    });
+  }
+
   private refreshToConquer() {
     if (this.attack === null) {
       throw new Error("Attack not initialized");
@@ -274,7 +318,11 @@ export class AttackExecution implements Execution {
     this._owner.borderTiles().forEach((tile) => this.addNeighbors(tile));
   }
 
-  private retreat(malusPercent = 0) {
+  private retreat(
+    malusPercent = 0,
+    // MoWorld: motivo no relatório de combate quando não foi o jogador que recuou.
+    endReason: "no_border" | "ally" = "no_border",
+  ) {
     if (this.attack === null) {
       throw new Error("Attack not initialized");
     }
@@ -300,6 +348,12 @@ export class AttackExecution implements Execution {
     this._owner.addTroops(survivors);
     this.attack.delete();
     this.active = false;
+    this.logCombat("end", survivors, {
+      reason: this.attack.retreated() ? "retreat" : endReason,
+      spent: this.logSpent + deaths,
+      tiles: this.logTiles,
+      killed: this.logKilled,
+    });
 
     // Not all retreats are canceled attacks
     if (this.attack.retreated()) {
@@ -321,6 +375,12 @@ export class AttackExecution implements Execution {
     // that were already handed over duplicates them.
     if (!this.attack.isActive()) {
       this.active = false;
+      this.logCombat("end", 0, {
+        reason: "absorbed",
+        spent: this.logSpent,
+        tiles: this.logTiles,
+        killed: this.logKilled,
+      });
       return;
     }
 
@@ -340,7 +400,7 @@ export class AttackExecution implements Execution {
 
     if (targetPlayer && this._owner.isFriendly(targetPlayer)) {
       // In this case a new alliance was created AFTER the attack started.
-      this.retreat();
+      this.retreat(0, "ally");
       return;
     }
 
@@ -361,6 +421,12 @@ export class AttackExecution implements Execution {
       if (troopCount < 1) {
         this.attack.delete();
         this.active = false;
+        this.logCombat("end", 0, {
+          reason: "no_troops",
+          spent: this.logSpent,
+          tiles: this.logTiles,
+          killed: this.logKilled,
+        });
         return;
       }
 
@@ -400,7 +466,10 @@ export class AttackExecution implements Execution {
       troopCount -= attackerTroopLoss;
       this.attack.setTroops(troopCount);
       if (targetPlayer) {
-        targetPlayer.removeTroops(defenderTroopLoss);
+        const killed = targetPlayer.removeTroops(defenderTroopLoss);
+        this.logSpent += attackerTroopLoss;
+        this.logKilled += killed;
+        this.logTiles++;
       }
       this._owner.conquer(tileToConquer);
       this.handleDeadDefender();
@@ -574,6 +643,11 @@ export class AttackExecution implements Execution {
       sourceTile: this.sourceTile,
       removeTroops: this.removeTroops,
       focusTile: this.focusTile,
+      log: {
+        spent: this.logSpent,
+        tiles: this.logTiles,
+        killed: this.logKilled,
+      },
     });
   }
 
@@ -601,6 +675,9 @@ export class AttackExecution implements Execution {
     this.sourceTile = s.sourceTile;
     this.removeTroops = s.removeTroops;
     this.focusTile = s.focusTile ?? null;
+    this.logSpent = s.log?.spent ?? 0;
+    this.logTiles = s.log?.tiles ?? 0;
+    this.logKilled = s.log?.killed ?? 0;
   }
 }
 
@@ -629,6 +706,8 @@ const AttackExecutionStateSchema = z.object({
   passage: z.array(zInt()).optional(),
   // MoWorld: alvo do ataque mirado (ausente em saves antigos).
   focusTile: zTile().nullable().optional(),
+  // MoWorld: contas do relatório de combate (ausente em saves antigos).
+  log: z.object({ spent: zNum(), tiles: zInt(), killed: zNum() }).optional(),
 });
 type AttackExecutionState = z.infer<typeof AttackExecutionStateSchema>;
 

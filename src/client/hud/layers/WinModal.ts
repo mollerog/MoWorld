@@ -26,24 +26,25 @@ import {
   formatMinutes,
   recordWin,
 } from "../../challenges/Challenges";
+import { copyCombatLog } from "../../CombatLog";
 import { cosmeticSelectionLabel } from "../../components/CosmeticPresentation";
+import "../../components/CosmeticCard";
 import {
   ffaRatingGameOf,
   type FfaRatingGame,
   viewerHasFfaRating,
 } from "../../components/ffaRating/FfaRatingEligibility";
-import "../../components/CosmeticCard";
 import type { GameXpPanelState } from "../../components/GameXpPanel";
 import type { LegendCeremony } from "../../components/LegendCeremony";
 import { Controller } from "../../Controller";
+import "../../components/ProfileShare";
+import "../../components/PurchaseButton";
+import "../../components/SteamWishlist";
 import {
   fetchCosmetics,
   purchaseCosmetic,
   resolveCosmetics,
 } from "../../Cosmetics";
-import "../../components/ProfileShare";
-import "../../components/PurchaseButton";
-import "../../components/SteamWishlist";
 import { isDesktopShell } from "../../DesktopShell";
 import { gamePortal } from "../../GamePortal";
 import { lobbyPublicGameType } from "../../LobbyPublicGameType";
@@ -213,6 +214,9 @@ export class WinModal extends LitElement implements Controller {
 
   // MoWorld: resultado do desafio vencido (ver challenges/Challenges.ts).
   @state()
+  @state()
+  private combatLogStatus: string | null = null;
+
   private challenge: {
     def: ChallengeDef;
     result: ChallengeResult | null;
@@ -322,6 +326,19 @@ export class WinModal extends LitElement implements Controller {
           }
           ${this.innerHtml()}
         </div>
+        <button
+          type="button"
+          data-copy-combat-log
+          class="mt-3 self-center text-xs font-bold text-white/60 underline-offset-2 hover:underline"
+          @click=${async () => {
+            const ok = await copyCombatLog();
+            this.combatLogStatus = ok
+              ? "Relatório copiado! É só colar na conversa."
+              : "Nenhum ataque registrado nesta partida.";
+          }}
+        >
+          📋 ${this.combatLogStatus ?? "Copiar relatório de combate"}
+        </button>
         <!-- Leaving is the quieter action, on the left; staying in the game
              is the main one, on the right. Sharing a milestone sits between
              them, or on its own row above where three don't fit. -->

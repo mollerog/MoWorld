@@ -8,11 +8,14 @@ import { gamePortal } from "src/client/GamePortal";
 import { PauseGameIntentEvent } from "src/client/Transport";
 import { responseHasLinkedIdentity } from "../../AccountIdentity";
 import { ClientEnv } from "../../ClientEnv";
+import { copyCombatLog } from "../../CombatLog";
+import { openGestureGuide } from "../../components/GestureGuide";
 import { Controller } from "../../Controller";
 import {
   AlternateViewEvent,
   ToggleRenderDebugGuiEvent,
 } from "../../InputHandler";
+import { peerSession } from "../../peer/PeerSession";
 import { type SavedGameError, uploadSavedGame } from "../../SavedGamesApi";
 import { lastUserMeResponse } from "../../UserMeBroadcast";
 import type { UserSettingModal } from "../../UserSettingModal";
@@ -25,8 +28,6 @@ import {
 } from "../../utilities/LobbySettingsSummary";
 import { getMapName, homeHref, translateText } from "../../Utils";
 import type { GameView } from "../../view/GameView";
-import { peerSession } from "../../peer/PeerSession";
-import { openGestureGuide } from "../../components/GestureGuide";
 const exitIcon = assetUrl("images/ExitIconWhite.svg");
 const settingsIcon = assetUrl("images/SettingIconWhite.svg");
 const treeIcon = assetUrl("images/TreeIconWhite.svg");
@@ -284,6 +285,17 @@ export class SettingsModal extends LitElement implements Controller {
     `;
   }
 
+  /** MoWorld: retorno do botão "Copiar relatório de combate". */
+  @state()
+  private combatLogStatus: string | null = null;
+
+  private async onCopyCombatLog() {
+    const ok = await copyCombatLog();
+    this.combatLogStatus = ok
+      ? "Copiado! Agora é só colar na conversa."
+      : "Ainda não há ataques registrados nesta partida.";
+  }
+
   private onExitButtonClick() {
     // redirect to the home page
     window.location.href = homeHref();
@@ -449,6 +461,27 @@ export class SettingsModal extends LitElement implements Controller {
                   </div>
                   <div class="text-sm text-slate-400">
                     ${translateText("user_setting.render_debug_gui_desc")}
+                  </div>
+                </div>
+              </button>
+            </div>
+
+            <div class="border-t border-slate-600 pt-3 mt-4">
+              <button
+                data-copy-combat-log
+                class="flex gap-3 items-center w-full text-left p-3 hover:bg-slate-700 rounded-sm text-white transition-colors"
+                @click="${this.onCopyCombatLog}"
+              >
+                <span class="w-5 text-center text-lg" aria-hidden="true"
+                  >📋</span
+                >
+                <div class="flex-1">
+                  <div class="font-medium">Copiar relatório de combate</div>
+                  <div class="text-sm text-slate-400">
+                    ${
+                      this.combatLogStatus ??
+                      "Copia os ataques desta partida para mandar para análise."
+                    }
                   </div>
                 </div>
               </button>
