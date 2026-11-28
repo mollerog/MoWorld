@@ -324,6 +324,7 @@ export function createRenderer(
     console.error("challenge objective not found");
   }
   challengeObjective.game = game;
+  challengeObjective.eventBus = eventBus;
 
   const inGamePromo = document.querySelector("in-game-promo") as InGamePromo;
   if (!(inGamePromo instanceof InGamePromo)) {

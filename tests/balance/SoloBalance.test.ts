@@ -21,6 +21,7 @@ import {
   Nation,
   PlayerInfo,
   PlayerType,
+  UnitType,
 } from "@openfront/engine-api/game/GameTypes";
 import { EngineConfig } from "@openfront/engine/configuration/EngineConfig";
 import { NationExecution } from "@openfront/engine/execution/NationExecution";
@@ -85,6 +86,10 @@ export interface BalanceSample {
   /** % da terra (sem fallout) do líder e dos três maiores. */
   leaderShare: number;
   top3Share: number;
+  nationMaxGold?: number;
+  nationMaxCities?: number;
+  proxyGold?: number;
+  proxyCities?: number;
 }
 
 export interface ProxyResult {
@@ -219,6 +224,23 @@ async function runGame(seed: string): Promise<BalanceResult> {
       alive: sizes.length,
       leaderShare: share(leader),
       top3Share: share(sizes.slice(0, 3).reduce((a, b) => a + b, 0)),
+      // Economia (desafio 📈): maior ouro e mais cidades entre as nações.
+      nationMaxGold: Math.max(
+        0,
+        ...game
+          .players()
+          .filter((p) => p !== proxyPlayer)
+          .map((p) => Number(p.gold())),
+      ),
+      nationMaxCities: Math.max(
+        0,
+        ...game
+          .players()
+          .filter((p) => p !== proxyPlayer)
+          .map((p) => p.unitsOwned(UnitType.City)),
+      ),
+      proxyGold: proxyPlayer ? Number(proxyPlayer.gold()) : 0,
+      proxyCities: proxyPlayer ? proxyPlayer.unitsOwned(UnitType.City) : 0,
     });
   }
   return {

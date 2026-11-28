@@ -21,7 +21,8 @@ describe("desafios", () => {
     expect(new Set(ids).size).toBe(ids.length);
     for (const c of CHALLENGES) {
       expect(Object.values(GameMapType)).toContain(c.map);
-      expect(c.threeStarsMin).toBeLessThan(c.twoStarsMin);
+      if (c.goal?.kind !== "survive")
+        expect(c.threeStarsMin).toBeLessThan(c.twoStarsMin);
     }
   });
 
@@ -125,5 +126,78 @@ describe("MoWorld: desafios da Parte 2", () => {
     expect(
       challengeObjective(def, { activeAlliances: 1, elapsedSeconds: 0 }),
     ).toBe("🤝 Alianças: 1/3");
+  });
+});
+
+describe("MoWorld: desafios com objetivo (Parte 3)", () => {
+  const base = {
+    elapsedSeconds: 60,
+    meAlive: true,
+    meShare: 3,
+    meGold: 0,
+    nationGold: { value: 0, name: "Peru" },
+    target: null,
+  };
+
+  test("Caçador: vence ao eliminar o alvo, falha no prazo", async () => {
+    const { challengeByID, evaluateGoal } =
+      await import("../../../src/client/challenges/Challenges");
+    const def = challengeByID("hunter")! as never;
+    const alive = { name: "Peru", alive: true };
+    expect(evaluateGoal(def, { ...base, target: alive }).status).toBe(
+      "running",
+    );
+    const won = evaluateGoal(def, {
+      ...base,
+      elapsedSeconds: 4 * 60,
+      target: { name: "Peru", alive: false },
+    });
+    expect(won).toMatchObject({ status: "won", stars: 3 });
+    expect(
+      evaluateGoal(def, { ...base, elapsedSeconds: 600, target: alive }).status,
+    ).toBe("failed");
+  });
+
+  test("Sobrevivência: estrelas pela terra aos 20 min; morrer falha", async () => {
+    const { challengeByID, evaluateGoal } =
+      await import("../../../src/client/challenges/Challenges");
+    const def = challengeByID("survival")! as never;
+    expect(evaluateGoal(def, base).status).toBe("running");
+    expect(
+      evaluateGoal(def, { ...base, elapsedSeconds: 1200, meShare: 1 }),
+    ).toMatchObject({ status: "won", stars: 1 });
+    expect(
+      evaluateGoal(def, { ...base, elapsedSeconds: 1200, meShare: 50 }),
+    ).toMatchObject({ status: "won", stars: 3 });
+    expect(evaluateGoal(def, { ...base, meAlive: false }).status).toBe(
+      "failed",
+    );
+  });
+
+  test("Economia: quem chega primeiro a 50M", async () => {
+    const { challengeByID, evaluateGoal } =
+      await import("../../../src/client/challenges/Challenges");
+    const def = challengeByID("economy")! as never;
+    expect(evaluateGoal(def, { ...base, meGold: 50_000_000 }).status).toBe(
+      "won",
+    );
+    const lost = evaluateGoal(def, {
+      ...base,
+      nationGold: { value: 50_000_000, name: "Peru" },
+    });
+    expect(lost).toMatchObject({ status: "failed" });
+    expect((lost as { reason: string }).reason).toMatch(/Peru/);
+  });
+
+  test("Caçador: alvo é a nação mais perto", async () => {
+    const { pickHuntTarget } =
+      await import("../../../src/client/challenges/Challenges");
+    expect(
+      pickHuntTarget({ x: 0, y: 0 }, [
+        { id: "longe", x: 100, y: 0 },
+        { id: "perto", x: 10, y: 5 },
+      ]),
+    ).toBe("perto");
+    expect(pickHuntTarget({ x: 0, y: 0 }, [])).toBeNull();
   });
 });

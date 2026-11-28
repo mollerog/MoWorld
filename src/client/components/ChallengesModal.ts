@@ -4,6 +4,7 @@ import { html, LitElement, nothing } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import {
   CHALLENGES,
+  starRule,
   TIER_LABEL,
   ChallengeDef,
   formatMinutes,
@@ -119,9 +120,8 @@ export class ChallengesModal extends LitElement {
                       </div>
                       <div class="mt-2 flex items-center justify-between gap-2">
                         <div class="text-[11px] text-white/50">
-                          ${DIFFICULTY_PT[c.difficulty] ?? c.difficulty} · ★★
-                          &lt; ${c.twoStarsMin} min · ★★★ &lt;
-                          ${c.threeStarsMin} min
+                          ${DIFFICULTY_PT[c.difficulty] ?? c.difficulty} ·
+                          ${starRule(c)}
                           ${
                             r
                               ? html`<br />Melhor:

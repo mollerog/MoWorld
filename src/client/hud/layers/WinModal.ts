@@ -227,7 +227,8 @@ export class WinModal extends LitElement implements Controller {
   private recordChallenge() {
     if (this.challenge) return;
     const def = challengeByID(this.game.config().gameConfig().moworldChallenge);
-    if (!def) return;
+    // Desafio com objetivo próprio: o resultado sai do objetivo, não dos 80%.
+    if (!def || def.goal) return;
     const allies = this.game.myPlayer()?.allies().length ?? 0;
     const shortfall = challengeShortfall(def, allies);
     this.challenge = {

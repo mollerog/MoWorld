@@ -43,9 +43,35 @@ export interface ChallengeDef {
   handicap?: boolean;
   /** Alianças ativas exigidas no momento da vitória. */
   minAlliances?: number;
+  /**
+   * Objetivo próprio: o desafio termina (vitória ou falha) por ele, não pelos
+   * 80% da terra. Ver evaluateGoal.
+   */
+  goal?: ChallengeGoal;
 }
 
+export type ChallengeGoal =
+  /** Eliminar a nação vizinha sorteada antes do prazo. */
+  | { kind: "hunt"; deadlineMin: number }
+  /** Estar vivo depois de tantos minutos; estrelas pela % da terra. */
+  | {
+      kind: "survive";
+      minutes: number;
+      twoStarsShare: number;
+      threeStarsShare: number;
+    }
+  /** Juntar tanto ouro antes de qualquer nação. */
+  | { kind: "economy"; gold: number };
+
 const NUKES = [UnitType.AtomBomb, UnitType.HydrogenBomb, UnitType.MIRV];
+
+// Calibrados pela simulação (tests/balance/SoloBalance.test.ts).
+// Nas simulações no Médio, a nação mais rica passa de 50M por volta dos
+// 17–18 minutos.
+const ECONOMY_TWO_STARS_MIN = 15;
+const ECONOMY_THREE_STARS_MIN = 12;
+const SURVIVE_TWO_STARS_SHARE = 5;
+const SURVIVE_THREE_STARS_SHARE = 10;
 
 export const CHALLENGES: readonly ChallengeDef[] = [
   {
@@ -212,6 +238,47 @@ export const CHALLENGES: readonly ChallengeDef[] = [
   },
 
   {
+    id: "hunter",
+    tier: "normal",
+    emoji: "🎯",
+    title: "Caçador",
+    rule: "Elimine a nação vizinha sorteada em até 10 minutos.",
+    map: GameMapType.World,
+    difficulty: Difficulty.Medium,
+    twoStarsMin: 7.5,
+    threeStarsMin: 5,
+    goal: { kind: "hunt", deadlineMin: 10 },
+  },
+  {
+    id: "economy",
+    tier: "normal",
+    emoji: "📈",
+    title: "Economia",
+    rule: "Junte 50M de ouro guardado antes de qualquer nação.",
+    map: GameMapType.World,
+    difficulty: Difficulty.Medium,
+    twoStarsMin: ECONOMY_TWO_STARS_MIN,
+    threeStarsMin: ECONOMY_THREE_STARS_MIN,
+    goal: { kind: "economy", gold: 50_000_000 },
+  },
+  {
+    id: "survival",
+    tier: "hard",
+    emoji: "🛡️",
+    title: "Sobrevivência",
+    rule: "Fique vivo por 20 minutos no Difícil.",
+    map: GameMapType.World,
+    difficulty: Difficulty.Hard,
+    twoStarsMin: 20,
+    threeStarsMin: 20,
+    goal: {
+      kind: "survive",
+      minutes: 20,
+      twoStarsShare: SURVIVE_TWO_STARS_SHARE,
+      threeStarsShare: SURVIVE_THREE_STARS_SHARE,
+    },
+  },
+  {
     id: "giant-world",
     tier: "hard",
     emoji: "🌍",
@@ -354,10 +421,14 @@ export interface ChallengeResult {
 }
 
 /** Registra uma vitória no desafio e devolve o resultado. */
-export function recordWin(def: ChallengeDef, seconds: number): ChallengeResult {
+export function recordWin(
+  def: ChallengeDef,
+  seconds: number,
+  starsOverride?: 1 | 2 | 3,
+): ChallengeResult {
   const records = loadRecords();
   const previous = records[def.id] ?? null;
-  const stars = starsFor(def, seconds);
+  const stars = starsOverride ?? starsFor(def, seconds);
   const next: ChallengeRecord = {
     stars: Math.max(stars, previous?.stars ?? 0),
     bestSeconds: Math.min(seconds, previous?.bestSeconds ?? Infinity),
@@ -383,4 +454,138 @@ export function formatMinutes(seconds: number): string {
   const m = Math.floor(seconds / 60);
   const s = Math.floor(seconds % 60);
   return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+// --------------------------------------------------------------- objetivos
+
+/** O que a tela sabe da partida para julgar o objetivo do desafio. */
+export interface GoalState {
+  elapsedSeconds: number;
+  meAlive: boolean;
+  /** % da terra (sem fallout) que é sua. */
+  meShare: number;
+  meGold: number;
+  /** Maior ouro entre as nações vivas (com o nome). */
+  nationGold: { value: number; name: string };
+  /** Alvo do Caçador. */
+  target: { name: string; alive: boolean } | null;
+}
+
+export type GoalStatus =
+  | { status: "running"; text: string }
+  | { status: "won"; stars: 1 | 2 | 3; detail: string }
+  | { status: "failed"; reason: string };
+
+/** Julga o objetivo do desafio agora. */
+export function evaluateGoal(
+  def: ChallengeDef & { goal: ChallengeGoal },
+  s: GoalState,
+): GoalStatus {
+  const g = def.goal;
+  const t = formatMinutes(s.elapsedSeconds);
+  switch (g.kind) {
+    case "hunt": {
+      const deadline = g.deadlineMin * 60;
+      if (s.target && !s.target.alive) {
+        return {
+          status: "won",
+          stars: starsFor(def, s.elapsedSeconds),
+          detail: `Você eliminou ${s.target.name} em ${t}.`,
+        };
+      }
+      if (!s.meAlive)
+        return { status: "failed", reason: "Você foi eliminado." };
+      if (s.elapsedSeconds >= deadline) {
+        return {
+          status: "failed",
+          reason: `Os ${g.deadlineMin} minutos acabaram e ${s.target?.name ?? "o alvo"} continua vivo.`,
+        };
+      }
+      return {
+        status: "running",
+        text: `🎯 Elimine ${s.target?.name ?? "…"} · ${formatMinutes(deadline - s.elapsedSeconds)}`,
+      };
+    }
+    case "survive": {
+      if (!s.meAlive) {
+        return {
+          status: "failed",
+          reason: `Você foi eliminado aos ${t}. Precisava aguentar ${g.minutes} minutos.`,
+        };
+      }
+      const end = g.minutes * 60;
+      if (s.elapsedSeconds >= end) {
+        const stars =
+          s.meShare >= g.threeStarsShare
+            ? 3
+            : s.meShare >= g.twoStarsShare
+              ? 2
+              : 1;
+        return {
+          status: "won",
+          stars,
+          detail: `Sobreviveu ${g.minutes} minutos com ${s.meShare.toFixed(1)}% da terra.`,
+        };
+      }
+      return {
+        status: "running",
+        text: `🛡️ Sobreviva · ${formatMinutes(end - s.elapsedSeconds)} · ${s.meShare.toFixed(1)}% da terra`,
+      };
+    }
+    case "economy": {
+      if (s.meGold >= g.gold) {
+        return {
+          status: "won",
+          stars: starsFor(def, s.elapsedSeconds),
+          detail: `${formatGold(g.gold)} de ouro em ${t}.`,
+        };
+      }
+      if (s.nationGold.value >= g.gold) {
+        return {
+          status: "failed",
+          reason: `${s.nationGold.name} juntou ${formatGold(g.gold)} antes de você.`,
+        };
+      }
+      if (!s.meAlive)
+        return { status: "failed", reason: "Você foi eliminado." };
+      return {
+        status: "running",
+        text: `📈 ${formatGold(s.meGold)} / ${formatGold(g.gold)} · mais rica: ${s.nationGold.name || "—"} ${formatGold(s.nationGold.value)}`,
+      };
+    }
+  }
+}
+
+function formatGold(n: number): string {
+  if (n >= 1_000_000)
+    return `${(n / 1_000_000).toFixed(n >= 10_000_000 ? 0 : 1)}M`;
+  if (n >= 1_000) return `${Math.floor(n / 1_000)}k`;
+  return String(Math.floor(n));
+}
+
+/**
+ * Alvo do Caçador: a nação viva mais perto de você (desempate pelo id). A
+ * escolha fica guardada por partida, para continuar a mesma depois de um
+ * save.
+ */
+export function pickHuntTarget(
+  me: { x: number; y: number },
+  nations: { id: string; x: number; y: number }[],
+): string | null {
+  let best: { id: string; d: number } | null = null;
+  for (const n of nations) {
+    const d = (n.x - me.x) ** 2 + (n.y - me.y) ** 2;
+    if (best === null || d < best.d || (d === best.d && n.id < best.id)) {
+      best = { id: n.id, d };
+    }
+  }
+  return best?.id ?? null;
+}
+
+/** Como ganhar 2 e 3 estrelas, para o cartão do desafio. */
+export function starRule(def: ChallengeDef): string {
+  if (def.goal?.kind === "survive") {
+    return `★★ com ${def.goal.twoStarsShare}% da terra · ★★★ com ${def.goal.threeStarsShare}%`;
+  }
+  return `★★ < ${def.twoStarsMin} min · ★★★ < ${def.threeStarsMin} min`;
 }
