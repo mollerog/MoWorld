@@ -82,8 +82,8 @@ export const CHALLENGES: readonly ChallengeDef[] = [
     rule: "Vença no Mundo, no Fácil — o mais rápido que der.",
     map: GameMapType.World,
     difficulty: Difficulty.Easy,
-    twoStarsMin: 18,
-    threeStarsMin: 12,
+    twoStarsMin: 15,
+    threeStarsMin: 10,
   },
   {
     id: "oceania-rush",
@@ -320,8 +320,8 @@ export function challengeByID(id: string | undefined): ChallengeDef | null {
 /** Estrelas de uma vitória com `seconds` de jogo. */
 export function starsFor(def: ChallengeDef, seconds: number): 1 | 2 | 3 {
   const min = seconds / 60;
-  if (min < def.threeStarsMin) return 3;
-  if (min < def.twoStarsMin) return 2;
+  if (min <= def.threeStarsMin) return 3;
+  if (min <= def.twoStarsMin) return 2;
   return 1;
 }
 
@@ -587,5 +587,5 @@ export function starRule(def: ChallengeDef): string {
   if (def.goal?.kind === "survive") {
     return `★★ com ${def.goal.twoStarsShare}% da terra · ★★★ com ${def.goal.threeStarsShare}%`;
   }
-  return `★★ < ${def.twoStarsMin} min · ★★★ < ${def.threeStarsMin} min`;
+  return `★★★ até ${def.threeStarsMin} min · ★★ até ${def.twoStarsMin} min`;
 }

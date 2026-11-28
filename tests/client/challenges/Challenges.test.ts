@@ -42,8 +42,13 @@ describe("desafios", () => {
     expect(starsFor(blitz, 40 * 60)).toBe(1);
     expect(starsFor(blitz, 34 * 60)).toBe(2);
     expect(starsFor(blitz, 24 * 60)).toBe(3);
-    // No limite exato, não ganha a estrela de cima.
-    expect(starsFor(blitz, blitz.twoStarsMin * 60)).toBe(1);
+    // No limite exato ainda ganha ("10 minutos ou menos").
+    expect(starsFor(blitz, blitz.twoStarsMin * 60)).toBe(2);
+    expect(starsFor(blitz, blitz.twoStarsMin * 60 + 1)).toBe(1);
+    const easy = CHALLENGES.find((c) => c.id === "easy-sprint")!;
+    expect(starsFor(easy, 10 * 60)).toBe(3);
+    expect(starsFor(easy, 10 * 60 + 42)).toBe(2);
+    expect(starsFor(easy, 15 * 60 + 1)).toBe(1);
   });
 
   test("o recorde guarda o melhor de cada coisa", () => {
