@@ -12,6 +12,7 @@ import {
   UnitType,
 } from "@openfront/engine-api/game/GameTypes";
 import type { GameConfig } from "@openfront/engine-api/Schemas";
+import type { EventGoal } from "./EventGoals";
 
 /** MoWorld: nível do desafio, para separar a lista em grupos. */
 export type ChallengeTier = "beginner" | "normal" | "hard";
@@ -64,6 +65,8 @@ export type ChallengeGoal =
       deadlineMin: number;
       targets: number;
     }
+  /** Vingança, Intocável, Rolo compressor, Expansão pacífica, Corrida. */
+  | EventGoal
   /** Estar vivo depois de tantos minutos; estrelas pela % da terra. */
   | {
       kind: "survive";
@@ -285,6 +288,67 @@ export const CHALLENGES: readonly ChallengeDef[] = [
     twoStarsMin: 10,
     threeStarsMin: 7,
     goal: { kind: "huntSeries", prepMin: 5, deadlineMin: 5, targets: 3 },
+  },
+  {
+    id: "revenge",
+    tier: "normal",
+    emoji: "🩸",
+    title: "Vingança",
+    rule: "A primeira nação que te atacar vira o alvo: elimine ela em até 5 minutos. Se outra nação matar antes, o próximo que te atacar vira o alvo.",
+    map: GameMapType.World,
+    difficulty: Difficulty.Medium,
+    // Estrelas pelo tempo depois que o alvo aparece.
+    twoStarsMin: 4,
+    threeStarsMin: 2.5,
+    goal: { kind: "revenge", deadlineMin: 5 },
+  },
+  {
+    id: "untouchable",
+    tier: "normal",
+    emoji: "🛡️",
+    title: "Intocável",
+    rule: "Chegue a 15% do mapa perdendo no máximo 5% do que você conquistou.",
+    map: GameMapType.World,
+    difficulty: Difficulty.Medium,
+    twoStarsMin: 13,
+    threeStarsMin: 10,
+    goal: { kind: "untouchable", share: 15, lossPct: 5, minAllowance: 200 },
+  },
+  {
+    id: "spree",
+    tier: "normal",
+    emoji: "⚡",
+    title: "Rolo compressor",
+    rule: "Elimine 5 nações em até 10 minutos de partida.",
+    map: GameMapType.World,
+    difficulty: Difficulty.Medium,
+    twoStarsMin: 8,
+    threeStarsMin: 6,
+    goal: { kind: "spree", kills: 5, deadlineMin: 10 },
+  },
+  {
+    id: "pacifist",
+    tier: "normal",
+    emoji: "🕊️",
+    title: "Expansão pacífica",
+    rule: "Chegue a 10% do mapa sem atacar nenhuma nação (terra livre e tribos valem).",
+    map: GameMapType.World,
+    difficulty: Difficulty.Medium,
+    twoStarsMin: 9,
+    threeStarsMin: 6,
+    goal: { kind: "pacifist", share: 10 },
+  },
+  {
+    id: "race",
+    tier: "normal",
+    emoji: "🏁",
+    title: "Corrida",
+    rule: "Chegue a 25% do mapa antes de qualquer nação.",
+    map: GameMapType.World,
+    difficulty: Difficulty.Medium,
+    twoStarsMin: 10,
+    threeStarsMin: 8,
+    goal: { kind: "race", share: 25 },
   },
   {
     id: "economy",
@@ -544,8 +608,13 @@ export function evaluateGoal(
       };
     }
     case "huntSeries":
-      // Tem estado próprio (alvos, etapa): challenges/Hunt.ts.
-      throw new Error("huntSeries usa stepHunt");
+    case "revenge":
+    case "untouchable":
+    case "spree":
+    case "pacifist":
+    case "race":
+      // Têm estado próprio: challenges/Hunt.ts e challenges/EventGoals.ts.
+      throw new Error(`${g.kind} tem passo próprio`);
     case "survive": {
       if (!s.meAlive) {
         return {

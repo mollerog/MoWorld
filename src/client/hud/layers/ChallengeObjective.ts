@@ -21,6 +21,12 @@ import {
   recordWin,
 } from "../../challenges/Challenges";
 import {
+  EVENT_GOAL_START,
+  EventGoal,
+  EventGoalState,
+  stepEventGoal,
+} from "../../challenges/EventGoals";
+import {
   HUNT_START,
   HuntGoal,
   HuntState,
@@ -43,6 +49,14 @@ type Outcome =
 
 const TARGET_KEY = "moworld.huntTarget.";
 const HUNT_KEY = "moworld.huntSeries.";
+const EVENT_GOAL_KEY = "moworld.eventGoal.";
+const EVENT_KINDS = new Set([
+  "revenge",
+  "untouchable",
+  "spree",
+  "pacifist",
+  "race",
+]);
 /** Quanto tempo o aviso fica em destaque quando aparece um alvo novo. */
 const FLASH_MS = 5000;
 
@@ -69,6 +83,7 @@ export class ChallengeObjective extends LitElement implements Controller {
   private finished = false;
   private targetID: string | null = null;
   private hunt: HuntState | null = null;
+  private eventGoal: EventGoalState | null = null;
   /** Terra ligada à sua (por terra), calculada uma vez por partida. */
   private landMask: Uint8Array | null = null;
   private lastAnchorAt = 0;
@@ -162,6 +177,10 @@ export class ChallengeObjective extends LitElement implements Controller {
       this.tickHunt(def as ChallengeDef & { goal: HuntGoal }, me);
       return;
     }
+    if (EVENT_KINDS.has(def.goal.kind)) {
+      this.tickEventGoal(def as ChallengeDef & { goal: EventGoal }, me);
+      return;
+    }
     const target = def.goal.kind === "hunt" ? this.huntTarget(me) : null;
     if (def.goal.kind === "hunt" && target === null) {
       this.setText("🎯 Sorteando o alvo…");
@@ -252,6 +271,68 @@ export class ChallengeObjective extends LitElement implements Controller {
     });
     if (JSON.stringify(step.state) !== JSON.stringify(this.hunt)) {
       this.hunt = step.state;
+      try {
+        localStorage.setItem(key, JSON.stringify(step.state));
+      } catch {
+        /* sem armazenamento */
+      }
+    }
+    if (step.revealed !== null) {
+      this.flashUntil = performance.now() + FLASH_MS;
+      const target = byId(step.revealed);
+      if (target) this.eventBus?.emit(new GoToPlayerEvent(target));
+    }
+    if (step.status.status === "running") {
+      this.setText(step.status.text);
+      return;
+    }
+    this.finish(def, step.status);
+  }
+
+  /** Vingança, Intocável, Rolo compressor, Expansão pacífica, Corrida. */
+  private tickEventGoal(
+    def: ChallengeDef & { goal: EventGoal },
+    me: PlayerView,
+  ) {
+    const key = EVENT_GOAL_KEY + this.game.gameID();
+    if (this.eventGoal === null) {
+      try {
+        const raw = localStorage.getItem(key);
+        this.eventGoal = raw
+          ? (JSON.parse(raw) as EventGoalState)
+          : { ...EVENT_GOAL_START };
+      } catch {
+        this.eventGoal = { ...EVENT_GOAL_START };
+      }
+    }
+    const updates = this.game.updatesSinceLastTick();
+    const views = this.game.playerViews();
+    const byId = (id: string) => views.find((p) => p.id() === id);
+    const land = Math.max(
+      this.game.numLandTiles() - this.game.numTilesWithFallout(),
+      1,
+    );
+    let leader = { share: 0, name: "" };
+    for (const p of this.game.players()) {
+      if (p.type() !== PlayerType.Nation || !p.isAlive()) continue;
+      const share = (p.numTilesOwned() / land) * 100;
+      if (share > leader.share) leader = { share, name: p.displayName() };
+    }
+    const step = stepEventGoal(def, this.eventGoal, {
+      now: this.game.elapsedGameSeconds(),
+      myID: me.id(),
+      meAlive: me.isAlive(),
+      myTiles: me.numTilesOwned(),
+      myShare: (me.numTilesOwned() / land) * 100,
+      leader,
+      combat: updates?.[GameUpdateType.CombatLog] ?? [],
+      conquests: updates?.[GameUpdateType.ConquestEvent] ?? [],
+      isNation: (id) => byId(id)?.type() === PlayerType.Nation,
+      isAlive: (id) => byId(id)?.isAlive() ?? false,
+      name: (id) => byId(id)?.displayName() ?? id,
+    });
+    if (JSON.stringify(step.state) !== JSON.stringify(this.eventGoal)) {
+      this.eventGoal = step.state;
       try {
         localStorage.setItem(key, JSON.stringify(step.state));
       } catch {
@@ -365,7 +446,7 @@ export class ChallengeObjective extends LitElement implements Controller {
 
   /** Alvo atual do Caçador (para tocar no aviso e ir até ele). */
   private huntTargetView(): PlayerView | null {
-    const id = this.hunt?.targetID ?? this.targetID;
+    const id = this.hunt?.targetID ?? this.eventGoal?.targetID ?? this.targetID;
     if (!id || !this.game) return null;
     return this.game.playerViews().find((p) => p.id() === id) ?? null;
   }
