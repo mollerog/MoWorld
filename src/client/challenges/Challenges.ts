@@ -192,7 +192,7 @@ export const CHALLENGES: readonly ChallengeDef[] = [
     tier: "normal",
     emoji: "⚓",
     title: "Terra firme",
-    rule: "Vença no Mundo sem portos nem navios de guerra (para ninguém).",
+    rule: "Vença no Mundo sem portos nem navios de guerra (para ninguém). Barco de desembarque continua valendo.",
     map: GameMapType.World,
     difficulty: Difficulty.Medium,
     twoStarsMin: 35,
