@@ -103,6 +103,19 @@ export class CombatLogRecorder implements Controller {
       for (const u of updates[GameUpdateType.CombatLog] ?? []) this.onCombat(u);
       for (const u of updates[GameUpdateType.DonateEvent] ?? [])
         this.onDonate(u);
+      for (const u of updates[GameUpdateType.ConquestEvent] ?? []) {
+        const me = this.game.myPlayer()?.id();
+        const involved =
+          u.conquerorId === me ||
+          u.conqueredId === me ||
+          this.foes.has(u.conquerorId) ||
+          this.foes.has(u.conqueredId);
+        if (involved) {
+          this.push(
+            `${this.name(u.conquerorId)} eliminou ${this.name(u.conqueredId)}`,
+          );
+        }
+      }
     }
     const now = this.game.elapsedGameSeconds();
     if (!this.game.inSpawnPhase() && now - this.lastStateAt >= STATE_EVERY_S) {
@@ -191,7 +204,13 @@ export class CombatLogRecorder implements Controller {
     for (const [id, at] of this.foes) {
       if (now - at > RECENT_FOE_S) continue;
       try {
-        parts.push(this.describe(this.game.player(id)));
+        const p = this.game.player(id);
+        // Morto não entra no estado (a eliminação já tem linha própria).
+        if (!p.isAlive()) {
+          this.foes.delete(id);
+          continue;
+        }
+        parts.push(this.describe(p));
       } catch {
         /* jogador sumiu */
       }
@@ -221,11 +240,35 @@ function saveLog(log: StoredLog) {
 }
 
 /** Texto do relatório da última partida (null se não houver). */
+/**
+ * Tamanho máximo do texto copiado. Colar mais que ~20 mil caracteres no chat
+ * cortou o fim do relatório (justamente a parte que importa), então quando
+ * passa disso fica só o final, que é o mais recente.
+ */
+export const MAX_COPY_CHARS = 15_000;
+
 export function combatLogText(): string | null {
   flushActive?.();
   const log = readLog();
   if (!log || log.lines.length === 0) return null;
-  return `${log.header}\n\n${log.lines.join("\n")}\n`;
+  const kept: string[] = [];
+  let size = log.header.length + 80;
+  for (let i = log.lines.length - 1; i >= 0; i--) {
+    size += log.lines[i].length + 1;
+    if (size > MAX_COPY_CHARS) break;
+    kept.unshift(log.lines[i]);
+  }
+  const cut =
+    kept.length < log.lines.length
+      ? `(começo cortado para caber: a partir de [${clock(secondsOf(kept[0]) ?? 0)}])\n`
+      : "";
+  return `${log.header}\n${cut}\n${kept.join("\n")}\n`;
+}
+
+/** Segundo de jogo de uma linha "[mm:ss] ...". */
+function secondsOf(line: string | undefined): number | null {
+  const m = line?.match(/^\[(\d+):(\d\d)\]/);
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
 }
 
 /** Copia o relatório. Devolve false se não houver nada ou a cópia falhar. */

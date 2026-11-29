@@ -108,3 +108,23 @@ describe("MoWorld: relatório de combate (tela)", () => {
     );
   });
 });
+
+describe("MoWorld: relatório de combate longo", () => {
+  test("passa do limite: fica o final, o começo é cortado", async () => {
+    const { MAX_COPY_CHARS } = await import("../../src/client/CombatLog");
+    const lines = Array.from(
+      { length: 600 },
+      (_, i) =>
+        `[${String(Math.floor(i / 60)).padStart(2, "0")}:${String(i % 60).padStart(2, "0")}] linha ${i} ${"x".repeat(40)}`,
+    );
+    localStorage.setItem(
+      "moworld.combatLog",
+      JSON.stringify({ gameID: "g", header: "MoWorld", lines }),
+    );
+    const text = combatLogText()!;
+    expect(text.length).toBeLessThanOrEqual(MAX_COPY_CHARS);
+    expect(text).toContain("linha 599");
+    expect(text).not.toContain("linha 0 ");
+    expect(text).toMatch(/começo cortado para caber: a partir de \[\d\d:\d\d\]/);
+  });
+});
