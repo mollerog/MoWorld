@@ -257,7 +257,10 @@ export class EventsDisplay extends LitElement implements Controller {
       const age = this.game.ticks() - event.createdAt;
       // A negative age is an event from later in the game: the replay
       // viewer seeked back past it.
-      const expired = age >= 80 || age < 0;
+      // MoWorld: os importantes (quadro com faixa vermelha) ficam 15 s; os
+      // outros, 8 s.
+      const lifetime = isTier1(event.type) && !event.minor ? 150 : 80;
+      const expired = age >= lifetime || age < 0;
       if (event.missileGroup) {
         return this.keepMissileGroup(event, age < 0);
       }
@@ -806,7 +809,7 @@ export class EventsDisplay extends LitElement implements Controller {
     return html`
       <tr>
         <td
-          class="lg:px-2 lg:py-1 p-1 text-left ${getMessageTypeClasses(
+          class="px-2 py-0.5 lg:py-1 text-left ${getMessageTypeClasses(
             event.type,
           )} ${QUIET_TIER_1_TYPES.has(event.type) ? "text-sm lg:text-base" : ""}"
         >
@@ -872,10 +875,10 @@ export class EventsDisplay extends LitElement implements Controller {
           tier2Events.length > 0
             ? html`
                 <div
-                  class="bg-gray-800/92 backdrop-blur-sm max-h-[12vh] lg:max-h-[22vh] overflow-y-auto rounded-lg sm:max-lg:landscape:rounded-l-none opacity-90 events-container"
+                  class="bg-slate-950/90 border border-white/10 backdrop-blur-sm max-h-[12vh] lg:max-h-[22vh] overflow-y-auto rounded-2xl events-container"
                 >
                   <table
-                    class="w-full border-collapse text-white text-xs lg:text-sm pointer-events-auto"
+                    class="w-full border-collapse text-white text-[11px] leading-tight lg:text-xs pointer-events-auto"
                   >
                     <tbody>
                       ${tier2Events.map((event) => this.renderEventRow(event))}
@@ -889,10 +892,10 @@ export class EventsDisplay extends LitElement implements Controller {
           tier1Events.length > 0 || showBetrayalTimer
             ? html`
                 <div
-                  class="bg-gray-800 backdrop-blur-sm max-h-[30vh] lg:max-h-[40vh] overflow-y-auto rounded-lg sm:max-lg:landscape:rounded-l-none shadow-lg border-l-4 border-red-500 important-events-container"
+                  class="bg-slate-950/90 border border-white/10 border-l-4 border-l-red-500 backdrop-blur-sm max-h-[30vh] lg:max-h-[40vh] overflow-y-auto rounded-2xl important-events-container"
                 >
                   <table
-                    class="w-full border-collapse text-white text-base lg:text-lg font-medium pointer-events-auto"
+                    class="w-full border-collapse text-white text-xs leading-tight lg:text-sm font-semibold pointer-events-auto"
                   >
                     <tbody>
                       ${tier1Events.map((event) => this.renderEventRow(event))}

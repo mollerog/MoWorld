@@ -1,4 +1,3 @@
-import { SpawnClock } from "../SpawnClock";
 import {
   GameMode,
   GameType,
@@ -10,6 +9,7 @@ import { customElement, state } from "lit/decorators.js";
 import { Controller } from "../../Controller";
 import { translateText } from "../../Utils";
 import { GameView } from "../../view";
+import { SpawnClock } from "../SpawnClock";
 
 const COLLUSION_WARNING_CLOSED_KEY = "hasClosedCollusionWarning";
 
@@ -277,7 +277,7 @@ export class HeadsUpMessage extends LitElement implements Controller {
                 >
                   <div
                     data-game-toast-content
-                    class="px-6 py-4 rounded-xl animate-fade-in-out"
+                    class="px-4 py-2.5 rounded-2xl text-sm animate-fade-in-out"
                     style="min-width: 200px; text-align: center;
                   transform: translate3d(${this.toastDragOffset.x}px, ${
                       this.toastDragOffset.y
@@ -324,8 +324,8 @@ export class HeadsUpMessage extends LitElement implements Controller {
                   class="mw-headsup fixed top-[15%] left-1/2 -translate-x-1/2 z-[799]
                             inline-flex items-center justify-center min-h-8 lg:min-h-10
                             w-fit max-w-[90vw]
-                            bg-gray-800/70 rounded-md lg:rounded-lg
-                            backdrop-blur-xs text-white text-md lg:text-xl px-3 lg:px-4 py-1
+                            bg-slate-950/90 border border-white/10 rounded-2xl
+                            backdrop-blur-xs text-white text-sm lg:text-base font-semibold px-3 lg:px-4 py-1
                             text-center break-words"
                   style="word-wrap: break-word; hyphens: auto;"
                   @contextmenu=${(e: MouseEvent) => e.preventDefault()}
@@ -348,8 +348,8 @@ export class HeadsUpMessage extends LitElement implements Controller {
                   class="fixed top-[25%] left-1/2 -translate-x-1/2 z-[799]
                             inline-flex flex-col items-center justify-center min-h-8 lg:min-h-10
                             w-fit max-w-[90vw]
-                            bg-amber-500/70 rounded-md lg:rounded-lg
-                            backdrop-blur-xs text-white text-md lg:text-xl px-3 lg:px-4 py-3
+                            bg-slate-950/90 border border-white/10 border-l-4 border-l-amber-400 rounded-2xl
+                            backdrop-blur-xs text-white text-sm lg:text-base px-3 lg:px-4 py-2
                             text-center break-words"
                   style="word-wrap: break-word; hyphens: auto; pointer-events: auto;"
                   @contextmenu=${(e: MouseEvent) => e.preventDefault()}

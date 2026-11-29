@@ -793,6 +793,15 @@
         padding: 0.25rem 0.6rem !important;
         box-shadow: none !important;
       }
+      /* Notificações (quadro normal, importante e pedidos): balões
+         afastados das bordas da tela no celular. */
+      @media (max-width: 1023px) {
+        body.in-game events-display > div,
+        body.in-game actionable-events > div {
+          padding-left: calc(var(--mw-gap) + env(safe-area-inset-left));
+          padding-right: calc(var(--mw-gap) + env(safe-area-inset-right));
+        }
+      }
       /* Só o nome encolhe; ícone e tropas ficam inteiros. */
       body.in-game attacks-display .bg-gray-800\/92 :is(span, img):not(.truncate) {
         flex-shrink: 0;

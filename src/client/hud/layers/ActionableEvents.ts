@@ -323,21 +323,21 @@ export class ActionableEvents extends LitElement implements Controller {
         ${sorted.map(
           (event) => html`
             <div
-              class="bg-gray-800/92 backdrop-blur-sm rounded-lg sm:max-lg:landscape:rounded-l-none shadow-lg border-l-4 border-yellow-400 p-3 lg:p-4 text-white"
+              class="bg-slate-950/90 border border-white/10 border-l-4 border-l-yellow-400 backdrop-blur-sm rounded-2xl px-2.5 py-2 text-white"
             >
               <button
-                class="text-left text-sm lg:text-base font-semibold w-full cursor-pointer ${getMessageTypeClasses(
+                class="text-left text-xs lg:text-sm font-semibold leading-tight w-full cursor-pointer ${getMessageTypeClasses(
                   event.type,
                 )}"
                 @click=${() => this.emitGoToPlayerEvent(event.focusID)}
               >
                 ${event.description}
               </button>
-              <div class="flex flex-wrap gap-1.5 mt-2">
+              <div class="flex flex-wrap gap-1.5 mt-1.5">
                 ${event.buttons.map(
                   (btn) => html`
                     <button
-                      class="inline-block px-3 py-1 text-white rounded-sm text-xs lg:text-sm cursor-pointer transition-colors duration-300
+                      class="inline-block px-2.5 py-0.5 text-white rounded-lg text-[11px] lg:text-xs font-bold cursor-pointer transition-colors duration-300
                         ${
                         btn.className.includes("btn-info")
                           ? "bg-blue-500 hover:bg-blue-600"
