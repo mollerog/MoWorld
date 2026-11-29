@@ -771,13 +771,31 @@
           width: auto !important;
         }
       }
-      /* Ataques em andamento (canto de baixo): balões afastados da borda. */
+      /* Ataques e barcos em andamento: 3 por linha (2 no celular em pé),
+         todos do mesmo tamanho; nome comprido é cortado com "…". Sem a
+         sombra grande dos painéis, que formava uma mancha embaixo deles. */
+      body.in-game attacks-display > div {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 6px !important;
+      }
+      @media (max-width: 767px) and (orientation: portrait) {
+        body.in-game attacks-display > div {
+          grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+          padding: 0 calc(var(--mw-gap) + env(safe-area-inset-right)) 0
+            calc(var(--mw-gap) + env(safe-area-inset-left));
+        }
+      }
       body.in-game attacks-display .bg-gray-800\/92 {
         border-radius: var(--mw-panel-radius) !important;
-        margin-left: calc(var(--mw-gap) + env(safe-area-inset-left));
-        width: fit-content !important;
-        max-width: calc(100vw - 2 * var(--mw-gap));
+        width: 100% !important;
+        min-width: 0;
+        margin: 0 !important;
         padding: 0.25rem 0.6rem !important;
+        box-shadow: none !important;
+      }
+      /* Só o nome encolhe; ícone e tropas ficam inteiros. */
+      body.in-game attacks-display .bg-gray-800\/92 :is(span, img):not(.truncate) {
+        flex-shrink: 0;
       }
       /* Tela cheia no celular: o conteúdo passa por baixo da barra de status
          e da câmera, e o navegador informa esse espaço em
