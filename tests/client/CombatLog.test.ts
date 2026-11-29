@@ -2,7 +2,7 @@ import { GameUpdateType } from "@openfront/engine-api/game/GameUpdates";
 import { describe, expect, test } from "vitest";
 import { CombatLogRecorder, combatLogText } from "../../src/client/CombatLog";
 
-function fakeGame() {
+function fakeGame(gameID = "g1", clientID = "c1") {
   let updates: Record<number, unknown[]> = {};
   let seconds = 0;
   const player = (id: string, name: string, troops: number, tiles: number) => ({
@@ -23,7 +23,8 @@ function fakeGame() {
       }),
       maxTroops: () => 4_100_000,
     }),
-    gameID: () => "g1",
+    gameID: () => gameID,
+    myClientID: () => clientID,
     myPlayer: () => me,
     player: (id: string) => (id === "me" ? me : peru),
     updatesSinceLastTick: () => updates,
@@ -125,6 +126,35 @@ describe("MoWorld: relatório de combate longo", () => {
     expect(text.length).toBeLessThanOrEqual(MAX_COPY_CHARS);
     expect(text).toContain("linha 599");
     expect(text).not.toContain("linha 0 ");
-    expect(text).toMatch(/começo cortado para caber: a partir de \[\d\d:\d\d\]/);
+    expect(text).toMatch(
+      /começo cortado para caber: a partir de \[\d\d:\d\d\]/,
+    );
+  });
+});
+
+describe("MoWorld: relatório de combate e save", () => {
+  test("carregar o save da mesma partida continua o relatório", () => {
+    localStorage.clear();
+    const a = fakeGame("g1", "c1");
+    const rec = new CombatLogRecorder(a.game as never);
+    rec.init();
+    a.step({}, 30);
+    rec.tick();
+    rec.flush();
+    // O save volta com outro id de jogo, mas o mesmo jogador.
+    const b = fakeGame("g2", "c1");
+    b.step({}, 30);
+    const again = new CombatLogRecorder(b.game as never);
+    again.init();
+    again.flush();
+    const text = combatLogText()!;
+    expect(text).toContain("[00:30] estado:");
+    expect(text).toContain("partida carregada de um save");
+    // Partida nova (outro jogador): começa do zero.
+    const c = fakeGame("g3", "c9");
+    const fresh = new CombatLogRecorder(c.game as never);
+    fresh.init();
+    fresh.flush();
+    expect(combatLogText()).toBeNull();
   });
 });

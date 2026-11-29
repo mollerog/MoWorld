@@ -33,6 +33,7 @@ import {
   huntCandidates,
   stepHunt,
 } from "../../challenges/Hunt";
+import { matchKey } from "../../CombatLog";
 import { Controller } from "../../Controller";
 import { peerSession } from "../../peer/PeerSession";
 import { canPlayAgain, requestPlayAgain } from "../../PlayAgain";
@@ -246,7 +247,7 @@ export class ChallengeObjective extends LitElement implements Controller {
 
   /** Caçador II/III: um passo por tick (as eliminações chegam por tick). */
   private tickHunt(def: ChallengeDef & { goal: HuntGoal }, me: PlayerView) {
-    const key = HUNT_KEY + this.game.gameID();
+    const key = HUNT_KEY + matchKey(this.game);
     if (this.hunt === null) {
       try {
         const raw = localStorage.getItem(key);
@@ -294,7 +295,7 @@ export class ChallengeObjective extends LitElement implements Controller {
     def: ChallengeDef & { goal: EventGoal },
     me: PlayerView,
   ) {
-    const key = EVENT_GOAL_KEY + this.game.gameID();
+    const key = EVENT_GOAL_KEY + matchKey(this.game);
     if (this.eventGoal === null) {
       try {
         const raw = localStorage.getItem(key);
@@ -409,7 +410,7 @@ export class ChallengeObjective extends LitElement implements Controller {
 
   /** A nação vizinha sorteada, guardada por partida. */
   private huntTarget(me: PlayerView): PlayerView | null {
-    const key = TARGET_KEY + this.game.gameID();
+    const key = TARGET_KEY + matchKey(this.game);
     if (this.targetID === null) {
       try {
         this.targetID = localStorage.getItem(key);

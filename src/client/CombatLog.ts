@@ -26,6 +26,8 @@ const SAVE_EVERY_MS = 3000;
 
 interface StoredLog {
   gameID: string;
+  /** Identifica a partida mesmo depois de carregar um save (matchKey). */
+  matchKey?: string;
   header: string;
   lines: string[];
 }
@@ -44,6 +46,17 @@ function version(): string {
   } catch {
     return "?";
   }
+}
+
+/**
+ * Chave da partida que sobrevive a carregar um save: o save ganha um id de
+ * jogo novo, mas o seu jogador mantém o clientID.
+ */
+export function matchKey(game: {
+  myClientID(): string | undefined;
+  gameID(): string;
+}): string {
+  return game.myClientID() ?? game.gameID();
 }
 
 function clock(seconds: number): string {
@@ -74,24 +87,32 @@ export class CombatLogRecorder implements Controller {
   init() {
     const cfg = this.game.config().gameConfig();
     const gameID = this.game.gameID();
+    const key = matchKey(this.game);
     const stored = readLog();
-    // Mesma partida (ex.: voltou de um save): continua o registro.
-    this.log =
-      stored && stored.gameID === gameID
-        ? stored
-        : {
-            gameID,
-            header: [
-              "MoWorld — relatório de combate",
-              `mapa: ${cfg.gameMap} · dificuldade: ${cfg.difficulty}` +
-                (cfg.moworldChallenge
-                  ? ` · desafio: ${cfg.moworldChallenge}`
-                  : ""),
-              `partida: ${gameID} · versão: ${version()}`,
-              "tropas como na tela · pd = pedaços de terra",
-            ].join("\n"),
-            lines: [],
-          };
+    if (stored && (stored.matchKey ?? stored.gameID) === key) {
+      // Mesma partida: voltou de um save (que ganha um id de jogo novo) ou
+      // recarregou a página. Continua o registro.
+      this.log = stored;
+      if (stored.gameID !== gameID) {
+        this.log.gameID = gameID;
+        this.log.lines.push(
+          `[${clock(this.game.elapsedGameSeconds())}] — partida carregada de um save —`,
+        );
+      }
+    } else {
+      this.log = {
+        gameID,
+        matchKey: key,
+        header: [
+          "MoWorld — relatório de combate",
+          `mapa: ${cfg.gameMap} · dificuldade: ${cfg.difficulty}` +
+            (cfg.moworldChallenge ? ` · desafio: ${cfg.moworldChallenge}` : ""),
+          `partida: ${gameID} · versão: ${version()}`,
+          "tropas como na tela · pd = pedaços de terra",
+        ].join("\n"),
+        lines: [],
+      };
+    }
     this.dirty = true;
     flushActive = () => this.flush();
   }
