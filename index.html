@@ -779,6 +779,26 @@
         max-width: calc(100vw - 2 * var(--mw-gap));
         padding: 0.25rem 0.6rem !important;
       }
+      /* Tela cheia no celular: o conteúdo passa por baixo da barra de status
+         e da câmera, e o navegador informa esse espaço em
+         env(safe-area-inset-top). Os painéis do topo da direita (tempo,
+         pausa, sair) e o cartão do jogador também desviam dele — o da
+         esquerda e a barra de CONTROLE já desviavam. */
+      @media (max-width: 1023px) {
+        body.in-game div:has(> game-right-sidebar) {
+          top: env(safe-area-inset-top) !important;
+        }
+      }
+      @media (max-width: 1023px) and (orientation: portrait) {
+        body.in-game div:has(> game-right-sidebar) {
+          right: env(safe-area-inset-right) !important;
+        }
+      }
+      @media (max-width: 767px) and (orientation: portrait) {
+        body.in-game player-info-overlay .bg-gray-800\/92 {
+          margin-top: calc(128px + env(safe-area-inset-top)) !important;
+        }
+      }
       /* Botões de construção iguais em todas as telas. */
       body.in-game .moworld-bar .mw-unit-cell {
         border-radius: 0.6rem !important;
