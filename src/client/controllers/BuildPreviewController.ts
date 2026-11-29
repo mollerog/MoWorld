@@ -22,6 +22,7 @@ import {
 } from "@openfront/engine-lib/execution/NukeAlliance";
 import { EventBus, GameEvent } from "@openfront/shared/EventBus";
 import { Controller } from "../Controller";
+import { enqueueNukes } from "../hud/layers/NukeQueue";
 import {
   ConfirmGhostStructureEvent,
   MouseMoveEvent,
@@ -1171,6 +1172,25 @@ export class BuildPreviewController implements Controller {
           !unit ||
           !this.isBuildableUnitReady(unit, confirmation.preventStacking)
         ) {
+          // MoWorld: bomba que não sai só porque falta míssil pronto (silo
+          // recarregando) ou ouro: vai para a fila (NukeQueue), que lança
+          // sozinha quando der. Alvo inválido continua sendo descartado.
+          if (
+            unit &&
+            (confirmation.ghostType === UnitType.AtomBomb ||
+              confirmation.ghostType === UnitType.HydrogenBomb) &&
+            this.nukeWaitsForSiloOrGold(unit)
+          ) {
+            enqueueNukes(
+              this.pendingConfirmations.splice(0, batchSize).map((p) => ({
+                type: p.ghostType as UnitType.AtomBomb | UnitType.HydrogenBomb,
+                tile: p.tile,
+                rocketDirectionUp: this.uiState.rocketDirectionUp,
+              })),
+            );
+            if (confirmation.endsPlacement) this.removeGhostStructure();
+            return;
+          }
           this.pendingConfirmations.splice(0, batchSize);
           if (confirmation.endsPlacement) {
             this.removeGhostStructure();
@@ -1204,6 +1224,30 @@ export class BuildPreviewController implements Controller {
         this.activeConfirmation = null;
         this.processPendingConfirmations();
       });
+  }
+
+  /** Mísseis prontos somando todos os seus silos (null sem jogador). */
+  private readyMissiles(): number | null {
+    const me = this.game.myPlayer();
+    if (!me?.units) return null;
+    let ready = 0;
+    for (const silo of me.units(UnitType.MissileSilo)) {
+      if (silo.isUnderConstruction()) continue;
+      ready += Math.max(0, silo.level() - silo.missileTimerQueue().length);
+    }
+    return ready;
+  }
+
+  /** Sem míssil pronto em nenhum silo, ou sem ouro para a bomba. */
+  private nukeWaitsForSiloOrGold(unit: BuildableUnit): boolean {
+    const me = this.game.myPlayer();
+    if (!me) return false;
+    const silos = me.units(UnitType.MissileSilo);
+    if (silos.length === 0) return false;
+    const ready = silos.some(
+      (s) => !s.isUnderConstruction() && !s.isInCooldown(),
+    );
+    return !ready || me.gold() < unit.cost;
   }
 
   private isCurrentConfirmation(confirmation: PendingConfirmation): boolean {
@@ -1624,14 +1668,32 @@ export class BuildPreviewController implements Controller {
       return;
     }
     const preventStacking = !!this.uiState.preventStacking;
-    this.nukeTargets.forEach((tile, i) => {
+    // MoWorld: cada silo só tem tantos mísseis prontos quanto o seu nível.
+    // Os alvos além disso iam para o jogo e eram ignorados; agora vão para a
+    // fila (NukeQueue), que lança quando os silos recarregarem.
+    let now = this.nukeTargets;
+    if (type === UnitType.AtomBomb || type === UnitType.HydrogenBomb) {
+      const ready = this.readyMissiles();
+      if (ready !== null && ready < now.length) {
+        enqueueNukes(
+          now.slice(ready).map((tile) => ({
+            type,
+            tile,
+            rocketDirectionUp: this.uiState.rocketDirectionUp,
+          })),
+        );
+        now = now.slice(0, ready);
+        if (now.length === 0) this.removeGhostStructure();
+      }
+    }
+    now.forEach((tile, i) => {
       this.pendingConfirmations.push({
         tile,
         ghostType: type as PendingConfirmation["ghostType"],
         preventStacking,
         ghostGeneration: this.ghostGeneration,
         // MoWorld: o último lançamento do lote fecha o seletor.
-        endsPlacement: i === this.nukeTargets.length - 1,
+        endsPlacement: i === now.length - 1,
       });
     });
     this.nukeTargets = [];

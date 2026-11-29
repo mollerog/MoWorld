@@ -49,6 +49,7 @@ import { MainRadialMenu } from "./layers/MainRadialMenu";
 import { MultiTabModal } from "./layers/MultiTabModal";
 import { NewLobbyPrompt } from "./layers/NewLobbyPrompt";
 import { NukeBatchBar } from "./layers/NukeBatchBar";
+import { NukeQueue } from "./layers/NukeQueue";
 import { OnboardingOverlay } from "./layers/OnboardingOverlay";
 import { PerformanceOverlay } from "./layers/PerformanceOverlay";
 import { PlayerInfoOverlay } from "./layers/PlayerInfoOverlay";
@@ -327,6 +328,14 @@ export function createRenderer(
   challengeObjective.game = game;
   challengeObjective.eventBus = eventBus;
 
+  // MoWorld: fila de bombas (alvos além dos mísseis prontos).
+  const nukeQueue = document.querySelector("moworld-nuke-queue") as NukeQueue;
+  if (!(nukeQueue instanceof NukeQueue)) {
+    console.error("nuke queue not found");
+  }
+  nukeQueue.game = game;
+  nukeQueue.eventBus = eventBus;
+
   const inGamePromo = document.querySelector("in-game-promo") as InGamePromo;
   if (!(inGamePromo instanceof InGamePromo)) {
     console.error("in-game promo not found");
@@ -457,6 +466,7 @@ export function createRenderer(
     spawnTimer,
     immunityTimer,
     challengeObjective,
+    nukeQueue,
     new CombatLogRecorder(game),
     gameLeftSidebar,
     unitDisplay,
