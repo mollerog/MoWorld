@@ -100,7 +100,7 @@ export class TotalVictory extends LitElement implements Controller {
         data-moworld-total-victory
       >
         <div
-          class="w-[min(420px,100%)] rounded-3xl border border-white/10 bg-slate-950/95 px-6 pt-7 pb-5 text-center text-white shadow-2xl"
+          class="w-[min(420px,100%)] rounded-2xl border border-white/10 bg-slate-900/95 px-6 pt-7 pb-5 text-center text-white shadow-2xl"
         >
           <div class="text-5xl" aria-hidden="true">🏆</div>
           <div class="moworld-title mt-2" style="font-size:2.4rem">

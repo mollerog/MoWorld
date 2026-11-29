@@ -74,7 +74,8 @@ export class ConfirmDialog extends LitElement {
 
   private renderOverlay() {
     const isDanger = this.variant === "danger";
-    const borderColor = isDanger ? "border-red-500/50" : "border-amber-500/50";
+    // MoWorld: borda neutra, igual aos outros painéis (a cor fica no texto e no botão).
+    const borderColor = "border-white/10";
     const cardBg = "bg-surface";
     const textColor = isDanger ? "text-red-300" : "text-amber-300";
     const btnClass = isDanger

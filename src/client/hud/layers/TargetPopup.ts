@@ -430,7 +430,7 @@ export class TargetPopup extends LitElement implements Controller {
 
     return html`
       <div
-        class="fixed z-[300] max-w-[calc(100vw-1rem)] rounded-xl border border-white/10 bg-slate-950/90 px-2.5 py-2 text-white shadow-[0_6px_18px_rgb(0_0_0/0.45)] backdrop-blur-md"
+        class="fixed z-[300] max-w-[calc(100vw-1rem)] rounded-[0.9rem] border border-white/10 bg-slate-900/92 px-2.5 py-2 text-white shadow-[0_6px_18px_rgb(0_0_0/0.45)] backdrop-blur-md"
         style="top:${this.topPx}px; left:${this.leftPx}px; width:${this.widthPx}px; border-left: 3px solid ${color};"
         data-moworld-target-popup
         @pointerdown=${(e: Event) => e.stopPropagation()}

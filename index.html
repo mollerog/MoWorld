@@ -713,6 +713,95 @@
         display: none !important;
       }
     </style>
+    <style>
+      /* MoWorld: padrão único dos painéis da partida — "balões": mesmo fundo
+         azul-marinho, borda fina clara, cantos de 0.9rem, sombra e 8px de
+         folga das bordas da tela (mais a área segura). Vale para celular em
+         pé, deitado e PC. */
+      body.in-game {
+        --mw-panel-bg: rgb(15 23 42 / 0.92);
+        --mw-panel-border: 1px solid rgb(255 255 255 / 0.1);
+        --mw-panel-radius: 0.9rem;
+        --mw-panel-shadow: 0 10px 30px rgb(0 0 0 / 0.4);
+        --mw-gap: 8px;
+      }
+      /* Barra de baixo: deixa de encostar nas bordas. */
+      body.in-game .moworld-bar {
+        background: var(--mw-panel-bg) !important;
+        border: var(--mw-panel-border) !important;
+        border-radius: var(--mw-panel-radius) !important;
+        box-shadow: var(--mw-panel-shadow) !important;
+        margin-bottom: calc(var(--mw-gap) + env(safe-area-inset-bottom)) !important;
+      }
+      @media (max-width: 639px) {
+        body.in-game .moworld-bar {
+          margin-left: calc(var(--mw-gap) + env(safe-area-inset-left)) !important;
+          margin-right: calc(var(--mw-gap) + env(safe-area-inset-right)) !important;
+        }
+      }
+      /* Coluna de construções (celular em pé): balão inteiro, afastado da
+         borda direita, mesmo fundo dos outros painéis. */
+      @media (max-width: 1023px) and (orientation: portrait) {
+        body.in-game .moworld-bar > unit-display {
+          right: calc(var(--mw-gap) + env(safe-area-inset-right)) !important;
+        }
+        body.in-game .moworld-bar .unit-display-root {
+          background: var(--mw-panel-bg) !important;
+          border: var(--mw-panel-border) !important;
+          border-radius: var(--mw-panel-radius) !important;
+          box-shadow: var(--mw-panel-shadow) !important;
+          padding: 4px !important;
+        }
+        body.in-game .moworld-bar .unit-display-scroll {
+          border-radius: calc(var(--mw-panel-radius) - 4px);
+        }
+        /* O espaço da coluna agora inclui a folga: as mensagens desviam. */
+        body.in-game .moworld-events {
+          padding-right: calc(3.25rem + var(--mw-gap)) !important;
+        }
+      }
+      /* Cartão de informações do jogador/nação: balão em todas as telas. */
+      body.in-game player-info-overlay .bg-gray-800\/92 {
+        border-radius: var(--mw-panel-radius) !important;
+      }
+      @media (max-width: 767px) and (orientation: portrait) {
+        body.in-game player-info-overlay .bg-gray-800\/92 {
+          margin-left: calc(var(--mw-gap) + env(safe-area-inset-left)) !important;
+          margin-right: calc(var(--mw-gap) + env(safe-area-inset-right)) !important;
+          width: auto !important;
+        }
+      }
+      /* Ataques em andamento (canto de baixo): balões afastados da borda. */
+      body.in-game attacks-display .bg-gray-800\/92 {
+        border-radius: var(--mw-panel-radius) !important;
+        margin-left: calc(var(--mw-gap) + env(safe-area-inset-left));
+        width: fit-content !important;
+        max-width: calc(100vw - 2 * var(--mw-gap));
+        padding: 0.25rem 0.6rem !important;
+      }
+      /* Botões de construção iguais em todas as telas. */
+      body.in-game .moworld-bar .mw-unit-cell {
+        border-radius: 0.6rem !important;
+        border-color: rgb(255 255 255 / 0.1) !important;
+        background-color: rgb(255 255 255 / 0.05) !important;
+      }
+      /* O degradê das pontas da coluna/linha de construções usa o mesmo
+         fundo do painel. */
+      body.in-game .unit-display-root::before {
+        background: linear-gradient(to bottom, rgb(15 23 42 / 0.92), rgb(15 23 42 / 0)) !important;
+      }
+      body.in-game .unit-display-root::after {
+        background: linear-gradient(to top, rgb(15 23 42 / 0.92), rgb(15 23 42 / 0)) !important;
+      }
+      @media (width >= 64rem), (orientation: landscape) {
+        body.in-game .unit-display-root::before {
+          background: linear-gradient(to right, rgb(15 23 42 / 0.92), rgb(15 23 42 / 0)) !important;
+        }
+        body.in-game .unit-display-root::after {
+          background: linear-gradient(to left, rgb(15 23 42 / 0.92), rgb(15 23 42 / 0)) !important;
+        }
+      }
+    </style>
     <!-- OFFLINE: service worker (PWA). Guarda o jogo no aparelho; nas
          atualizações baixa só o que mudou. A versão nova é aplicada fora da
          partida (recarrega a página sozinha) ou quando o jogador toca no
