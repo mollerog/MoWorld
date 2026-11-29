@@ -465,7 +465,7 @@ export class ChallengeObjective extends LitElement implements Controller {
       data-challenge-outcome=${o.won ? "won" : "failed"}
     >
       <div
-        class="w-[min(420px,100%)] rounded-2xl border border-white/10 bg-slate-900/95 px-6 pt-7 pb-5 text-center text-white shadow-2xl"
+        class="w-[min(420px,100%)] rounded-2xl border border-white/10 bg-slate-950/95 px-6 pt-7 pb-5 text-center text-white shadow-2xl"
       >
         <div class="text-5xl" aria-hidden="true">${o.won ? "🏆" : "❌"}</div>
         <div class="mt-2 text-sm font-bold text-white/70">
@@ -541,7 +541,7 @@ export class ChallengeObjective extends LitElement implements Controller {
             } ${
               performance.now() < this.flashUntil
                 ? "border-amber-300 bg-amber-500/90 animate-pulse"
-                : "border-fuchsia-400/40 bg-slate-900/80"
+                : "border-fuchsia-400/40 bg-slate-950/90"
             } ${
               this.anchor
                 ? ""
