@@ -29,7 +29,7 @@ function env(over: Partial<HuntEnv>, draws: string[] = []): HuntEnv {
 
 describe("MoWorld: Caçador II e III", () => {
   test("os desafios existem com as regras combinadas", () => {
-    expect((II.goal as HuntGoal).prepMin).toBe(10);
+    expect((II.goal as HuntGoal).prepMin).toBe(5);
     expect((III.goal as HuntGoal).targets).toBe(3);
     expect(challengeByID("hunter")!.tier).toBe("beginner");
     expect(II.tier).toBe("normal");
@@ -37,7 +37,7 @@ describe("MoWorld: Caçador II e III", () => {
   });
 
   test("no preparo mostra a contagem e não sorteia", () => {
-    const r = stepHunt(II, HUNT_START, env({ now: 300 }, ["peru"]));
+    const r = stepHunt(II, HUNT_START, env({ now: 0 }, ["peru"]));
     expect(r.status).toEqual({
       status: "running",
       text: "🎯 Prepare-se · alvo em 5:00",
@@ -46,19 +46,19 @@ describe("MoWorld: Caçador II e III", () => {
   });
 
   test("acabou o preparo: sorteia e o relógio começa no fim do preparo", () => {
-    const r = stepHunt(II, HUNT_START, env({ now: 602 }, ["peru"]));
+    const r = stepHunt(II, HUNT_START, env({ now: 302 }, ["peru"]));
     expect(r.revealed).toBe("peru");
-    expect(r.state).toEqual({ killed: 0, targetID: "peru", stageStart: 600 });
+    expect(r.state).toEqual({ killed: 0, targetID: "peru", stageStart: 300 });
     expect(r.status).toMatchObject({ text: "🎯 Elimine PERU · 9:58" });
   });
 
   test("você elimina o alvo: vence, estrelas pelo tempo depois do preparo", () => {
-    const st: HuntState = { killed: 0, targetID: "peru", stageStart: 600 };
+    const st: HuntState = { killed: 0, targetID: "peru", stageStart: 300 };
     const r = stepHunt(
       II,
       st,
       env({
-        now: 840,
+        now: 540,
         conquests: [{ conquerorId: "me", conqueredId: "peru" }],
       }),
     );

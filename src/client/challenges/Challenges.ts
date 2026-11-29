@@ -268,13 +268,13 @@ export const CHALLENGES: readonly ChallengeDef[] = [
     tier: "normal",
     emoji: "🎯",
     title: "Caçador II",
-    rule: "10 minutos para se preparar. Depois sai um alvo sorteado no seu continente (fora das 3 maiores nações): elimine em até 10 minutos. Só vale se for você quem elimina.",
+    rule: "5 minutos para se preparar. Depois sai um alvo sorteado no seu continente (fora das 3 maiores nações): elimine em até 10 minutos. Só vale se for você quem elimina.",
     map: GameMapType.World,
     difficulty: Difficulty.Medium,
     // Estrelas pelo tempo depois que o alvo aparece.
     twoStarsMin: 7.5,
     threeStarsMin: 5,
-    goal: { kind: "huntSeries", prepMin: 10, deadlineMin: 10, targets: 1 },
+    goal: { kind: "huntSeries", prepMin: 5, deadlineMin: 10, targets: 1 },
   },
   {
     id: "hunter-3",
