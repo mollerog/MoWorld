@@ -9,7 +9,6 @@ import {
 import { bridgeLinks } from "@openfront/engine-lib/game/Bridges";
 import { AttackExecution } from "@openfront/engine/execution/AttackExecution";
 import { ConstructionExecution } from "@openfront/engine/execution/ConstructionExecution";
-import { SpawnExecution } from "@openfront/engine/execution/SpawnExecution";
 import { Game, Player } from "@openfront/engine/game/Game";
 import { describe, expect, test } from "vitest";
 import { setup } from "./util/Setup";
