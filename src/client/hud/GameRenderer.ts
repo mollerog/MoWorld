@@ -46,7 +46,6 @@ import { GameRightSidebar } from "./layers/GameRightSidebar";
 import { HeadsUpMessage } from "./layers/HeadsUpMessage";
 import { ImmunityTimer } from "./layers/ImmunityTimer";
 import { InGamePromo } from "./layers/InGamePromo";
-import { LowTroopsWarning } from "./layers/LowTroopsWarning";
 import { MainRadialMenu } from "./layers/MainRadialMenu";
 import { MultiTabModal } from "./layers/MultiTabModal";
 import { NewLobbyPrompt } from "./layers/NewLobbyPrompt";
@@ -482,7 +481,6 @@ export function createRenderer(
     undoBuild,
     new TapFeedback(game, eventBus, transformHandler),
     new FirstTimeTips(game),
-    new LowTroopsWarning(game, eventBus),
     new CombatLogRecorder(game),
     gameLeftSidebar,
     unitDisplay,
