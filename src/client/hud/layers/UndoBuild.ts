@@ -102,8 +102,10 @@ export class UndoBuild extends LitElement implements Controller {
       return `left:${gap}px;bottom:calc(env(safe-area-inset-bottom) + ${gap}px)`;
     }
     const fromBottom = Math.max(0, window.innerHeight - bar.bottom);
-    if (bar.left >= 150 + 2 * gap) {
-      return `left:calc(env(safe-area-inset-left) + ${gap}px);bottom:${fromBottom}px;max-width:${Math.floor(bar.left) - 2 * gap}px`;
+    if (bar.left >= 110 + 2 * gap) {
+      // Preso pela direita, encostado na barra: nunca passa por cima dela
+      // (pela esquerda, a área do entalhe da câmera empurrava o botão).
+      return `right:${Math.round(window.innerWidth - bar.left + gap)}px;bottom:${fromBottom}px;max-width:${Math.floor(bar.left) - 2 * gap}px`;
     }
     return `left:${Math.round(Math.max(gap, bar.left + gap))}px;bottom:${Math.round(window.innerHeight - bar.top + gap)}px`;
   }
@@ -119,7 +121,7 @@ export class UndoBuild extends LitElement implements Controller {
     >
       <span class="text-sm font-bold whitespace-nowrap">↶ Desfazer</span>
       <span class="max-w-full truncate text-[11px] font-semibold text-white/60"
-        >${this.offer.label} · ouro de volta</span
+        >${this.offer.label}</span
       >
     </button>`;
   }
