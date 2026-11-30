@@ -19,7 +19,7 @@ export function cards(touch: boolean): Card[] {
       lines: [
         `${tap} no mapa onde quer nascer.`,
         "Você tem 10 segundos para trocar de lugar antes da partida começar.",
-        "A meta é dominar 80% da terra.",
+        "A meta é dominar 80% da terra (70% no Difícil e no Impossível), e ela vai baixando depois de 60 min (40 min no Difícil e no Impossível).",
       ],
     },
     {
@@ -29,6 +29,7 @@ export function cards(touch: boolean): Card[] {
         `${tap} numa nação, tribo ou terra livre: o cartão no canto mostra as tropas dela e se o seu ataque é forte, equilibrado ou fraco.`,
         `${tap} de novo no mesmo lugar para atacar. Em ilha ou outro continente vai de barco (máx. 3 no mar).`,
         "A % na barra de baixo define quantas tropas vão em cada ataque.",
+        "Te atacaram? Com a casa cheia, defender pela terra custa mais para quem ataca. A espadinha anula o ataque 1 por 1: use só com tropa sobrando.",
       ],
     },
     {

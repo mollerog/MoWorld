@@ -51,8 +51,10 @@ export const TIPS = {
   silo: "🚀 Silo: cada nível guarda 1 míssil, que recarrega em 9 s. Mais nível ou mais silos = mais bombas de uma vez.",
   cancel:
     "✕ Ataques de frente se anulam 1 para 1: o seu e o dela perdem o mesmo tanto. Mande mais que o ataque dela para sobrar e avançar.",
-  attacked:
-    "⚔ Te atacaram! Toque na espadinha da barrinha do ataque para contra-atacar: anula o ataque e avança com a sua porcentagem.",
+  // Id novo (antes "attacked", que mandava usar a espadinha): quem já viu a
+  // dica antiga vê esta uma vez.
+  defend:
+    "⚔ Te atacaram! Com a casa cheia, defender pela terra custa bem menos para você do que para quem ataca. A espadinha troca 1 por 1: use só com tropa sobrando.",
   fullTroops:
     "📈 Tropas perto do máximo quase não crescem. Elas crescem mais rápido perto de 40% do máximo: use o exército.",
   lowTroops:
@@ -114,7 +116,7 @@ export class FirstTimeTips implements Controller {
         u.targetId === me.id() &&
         this.game.player(u.attackerId).type() !== PlayerType.Bot
       ) {
-        this.want("attacked");
+        this.want("defend");
       }
     }
     // O resto só precisa ser olhado de vez em quando.
