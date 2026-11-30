@@ -28,6 +28,7 @@ import {
 } from "../../utilities/LobbySettingsSummary";
 import { getMapName, homeHref, translateText } from "../../Utils";
 import type { GameView } from "../../view/GameView";
+import { resetTips, setTipsEnabled, tipsEnabled } from "./FirstTimeTips";
 const exitIcon = assetUrl("images/ExitIconWhite.svg");
 const settingsIcon = assetUrl("images/SettingIconWhite.svg");
 const treeIcon = assetUrl("images/TreeIconWhite.svg");
@@ -285,6 +286,57 @@ export class SettingsModal extends LitElement implements Controller {
     `;
   }
 
+  /** MoWorld: dicas de primeira vez (ligar/desligar e mostrar de novo). */
+  @state()
+  private tipsOn = tipsEnabled();
+  @state()
+  private tipsReset = false;
+
+  private renderTipsRows() {
+    return html`
+      <button
+        data-toggle-tips
+        class="flex gap-3 items-center w-full text-left p-3 hover:bg-slate-700 rounded-sm text-white transition-colors"
+        @click=${() => {
+          this.tipsOn = !this.tipsOn;
+          setTipsEnabled(this.tipsOn);
+        }}
+      >
+        <span class="w-5 text-center text-lg" aria-hidden="true">💡</span>
+        <div class="flex-1">
+          <div class="font-medium">Dicas de primeira vez</div>
+          <div class="text-sm text-slate-400">
+            Uma frase explicando cada mecânica na primeira vez que ela aparece
+          </div>
+        </div>
+        <div class="text-sm text-slate-400">
+          ${this.tipsOn ? "Ligado" : "Desligado"}
+        </div>
+      </button>
+      <button
+        data-reset-tips
+        class="flex gap-3 items-center w-full text-left p-3 hover:bg-slate-700 rounded-sm text-white transition-colors disabled:opacity-60"
+        ?disabled=${!this.tipsOn}
+        @click=${() => {
+          resetTips();
+          this.tipsReset = true;
+        }}
+      >
+        <span class="w-5 text-center text-lg" aria-hidden="true">🔁</span>
+        <div class="flex-1">
+          <div class="font-medium">Mostrar as dicas de novo</div>
+          <div class="text-sm text-slate-400">
+            ${
+              this.tipsReset
+                ? "Pronto! Cada dica volta a aparecer uma vez."
+                : "As 6 dicas voltam a aparecer, uma vez cada"
+            }
+          </div>
+        </div>
+      </button>
+    `;
+  }
+
   /** MoWorld: retorno do botão "Copiar relatório de combate". */
   @state()
   private combatLogStatus: string | null = null;
@@ -441,7 +493,7 @@ export class SettingsModal extends LitElement implements Controller {
               </div>
             </button>
 
-            ${this.renderModifiers()}
+            ${this.renderTipsRows()} ${this.renderModifiers()}
 
             <div class="border-t border-slate-600 pt-3 mt-4">
               <div

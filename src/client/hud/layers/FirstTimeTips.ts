@@ -12,6 +12,38 @@ import { Controller } from "../../Controller";
 import { GameView } from "../../view";
 
 const STORAGE_KEY = "moworld.tipsSeen";
+/** "1" = o jogador desligou as dicas nas configurações. */
+const OFF_KEY = "moworld.tipsOff";
+/** Avisa a partida aberta que as dicas mudaram (configurações). */
+const CHANGED_EVENT = "moworld-tips-changed";
+
+export function tipsEnabled(): boolean {
+  try {
+    return localStorage.getItem(OFF_KEY) !== "1";
+  } catch {
+    return true;
+  }
+}
+
+export function setTipsEnabled(on: boolean) {
+  try {
+    if (on) localStorage.removeItem(OFF_KEY);
+    else localStorage.setItem(OFF_KEY, "1");
+  } catch {
+    /* sem armazenamento */
+  }
+  window.dispatchEvent(new Event(CHANGED_EVENT));
+}
+
+/** Esquece as dicas já vistas: cada uma volta a aparecer uma vez. */
+export function resetTips() {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    /* sem armazenamento */
+  }
+  window.dispatchEvent(new Event(CHANGED_EVENT));
+}
 /** Tempo de cada dica na tela, e o intervalo mínimo entre duas. */
 const SHOW_MS = 8000;
 
@@ -40,16 +72,24 @@ function readSeen(): Set<string> {
 
 export class FirstTimeTips implements Controller {
   private seen = readSeen();
+  private on = tipsEnabled();
   private queue: TipId[] = [];
   private lastShown = 0;
 
   constructor(private game: GameView) {}
 
-  init() {}
+  init() {
+    window.addEventListener(CHANGED_EVENT, () => {
+      this.seen = readSeen();
+      this.on = tipsEnabled();
+      this.queue = [];
+    });
+  }
 
   private enabled(): boolean {
     const gc = this.game.config().gameConfig();
     return (
+      this.on &&
       gc.tutorial !== true &&
       gc.gameType === GameType.Singleplayer &&
       !this.game.config().isReplay()
