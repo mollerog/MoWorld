@@ -98,6 +98,11 @@ export class CombatLogRecorder implements Controller {
   private dirty = false;
   private lastSave = 0;
   private lastStateAt = -Infinity;
+  /**
+   * Voltou de um save: a marca vai no primeiro tick, quando o relógio da
+   * partida já é o do save (no init ele ainda está em 0).
+   */
+  private loadedFromSave = false;
   /** id do jogador → último segundo de jogo em que lutou com você. */
   private foes = new Map<string, number>();
 
@@ -122,9 +127,7 @@ export class CombatLogRecorder implements Controller {
       this.log = stored;
       if (stored.gameID !== gameID) {
         this.log.gameID = gameID;
-        this.log.lines.push(
-          `[${clock(this.game.elapsedGameSeconds())}] — partida carregada de um save —`,
-        );
+        this.loadedFromSave = true;
       }
     } else {
       this.log = {
@@ -149,6 +152,10 @@ export class CombatLogRecorder implements Controller {
 
   tick() {
     if (!this.log) return;
+    if (this.loadedFromSave && !this.game.inSpawnPhase()) {
+      this.loadedFromSave = false;
+      this.markSaveLoad();
+    }
     const updates = this.game.updatesSinceLastTick();
     if (updates) {
       for (const u of updates[GameUpdateType.CombatLog] ?? []) this.onCombat(u);
@@ -178,6 +185,27 @@ export class CombatLogRecorder implements Controller {
       this.dirty = false;
       saveLog(this.log);
     }
+  }
+
+  /**
+   * Marca a volta de um save. Se o save é de antes do que já estava
+   * registrado, avisa que as linhas depois daquele horário ficaram numa
+   * linha do tempo descartada (o jogo voltou atrás).
+   */
+  private markSaveLoad() {
+    const log = this.log;
+    if (!log) return;
+    const now = Math.floor(this.game.elapsedGameSeconds());
+    let last: number | null = null;
+    for (let i = log.lines.length - 1; i >= 0 && last === null; i--) {
+      last = secondsOf(log.lines[i]);
+    }
+    const rewound = last !== null && last > now;
+    this.push(
+      rewound
+        ? `— partida carregada de um save de [${clock(now)}]: o jogo voltou atrás; o que está acima depois de [${clock(now)}] não aconteceu nesta continuação —`
+        : `— partida carregada de um save —`,
+    );
   }
 
   private name(id: string): string {
@@ -304,6 +332,12 @@ export class CombatLogRecorder implements Controller {
 let flushActive: (() => void) | null = null;
 /** Resumo da partida em andamento, sem reler o armazenamento. */
 let activeSummary: (() => MatchSummaryData | null) | null = null;
+
+/** Segundo de jogo de uma linha "[mm:ss] ...". */
+function secondsOf(line: string | undefined): number | null {
+  const m = line?.match(/^\[(\d+):(\d\d)\]/);
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+}
 
 function readLog(): StoredLog | null {
   try {

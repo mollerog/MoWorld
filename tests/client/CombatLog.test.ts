@@ -142,10 +142,12 @@ describe("MoWorld: relatório de combate e save", () => {
     b.step({}, 30);
     const again = new CombatLogRecorder(b.game as never);
     again.init();
+    again.tick();
     again.flush();
     const text = combatLogText()!;
     expect(text).toContain("[00:30] = ");
-    expect(text).toContain("partida carregada de um save");
+    // A marca sai com o horário do save, não [00:00].
+    expect(text).toContain("[00:30] — partida carregada de um save —");
     // Partida nova (outro jogador): começa do zero.
     const c = fakeGame("g3", "c9");
     const fresh = new CombatLogRecorder(c.game as never);
@@ -153,6 +155,25 @@ describe("MoWorld: relatório de combate e save", () => {
     fresh.flush();
     expect(combatLogText()).toBeNull();
   });
+});
+
+test("save de antes do que já foi registrado: avisa que o jogo voltou atrás", () => {
+  localStorage.clear();
+  const a = fakeGame("g1", "c1");
+  const rec = new CombatLogRecorder(a.game as never);
+  rec.init();
+  a.step({}, 90);
+  rec.tick();
+  rec.flush();
+  const b = fakeGame("g2", "c1");
+  b.step({}, 30);
+  const again = new CombatLogRecorder(b.game as never);
+  again.init();
+  again.tick();
+  again.flush();
+  expect(combatLogText()).toContain(
+    "[00:30] — partida carregada de um save de [00:30]: o jogo voltou atrás",
+  );
 });
 
 describe("MoWorld: resumo da partida", () => {
