@@ -90,16 +90,37 @@ export class UndoBuild extends LitElement implements Controller {
     this.offer = null;
   }
 
+  /**
+   * Canto inferior esquerdo, ao lado da barra de construções, com o fundo
+   * alinhado ao dela. Sem espaço ao lado (celular em pé), fica logo acima
+   * da barra, no canto esquerdo dela.
+   */
+  private position(): string {
+    const gap = 8;
+    const bar = document.querySelector(".moworld-bar")?.getBoundingClientRect();
+    if (!bar || bar.width < 50) {
+      return `left:${gap}px;bottom:calc(env(safe-area-inset-bottom) + ${gap}px)`;
+    }
+    const fromBottom = Math.max(0, window.innerHeight - bar.bottom);
+    if (bar.left >= 150 + 2 * gap) {
+      return `left:calc(env(safe-area-inset-left) + ${gap}px);bottom:${fromBottom}px;max-width:${Math.floor(bar.left) - 2 * gap}px`;
+    }
+    return `left:${Math.round(Math.max(gap, bar.left + gap))}px;bottom:${Math.round(window.innerHeight - bar.top + gap)}px`;
+  }
+
   render() {
     if (!this.offer) return nothing;
     return html`<button
       type="button"
       data-undo-build
-      class="pointer-events-auto fixed left-1/2 z-[901] -translate-x-1/2 rounded-2xl border border-white/10 bg-slate-950/90 px-3 py-1.5 text-xs font-bold text-white shadow-[0_10px_30px_rgb(0_0_0/0.4)] backdrop-blur-sm active:translate-y-px bottom-[calc(env(safe-area-inset-bottom)+190px)] lg:bottom-[calc(env(safe-area-inset-bottom)+150px)]"
+      class="pointer-events-auto fixed z-[901] flex flex-col items-start rounded-2xl border border-white/10 bg-slate-950/90 px-3 py-1.5 text-left text-white backdrop-blur-sm active:translate-y-px"
+      style=${this.position()}
       @click=${() => this.undo()}
     >
-      ↶ Desfazer ${this.offer.label}
-      <span class="font-semibold text-white/50">· ouro de volta</span>
+      <span class="text-sm font-bold whitespace-nowrap">↶ Desfazer</span>
+      <span class="max-w-full truncate text-[11px] font-semibold text-white/60"
+        >${this.offer.label} · ouro de volta</span
+      >
     </button>`;
   }
 }
