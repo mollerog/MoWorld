@@ -1631,6 +1631,40 @@ export class BuildPreviewController implements Controller {
     const tile = this.game.ref(cell.x, cell.y);
     const me = this.game.myPlayer();
     if (type !== UnitType.MIRV || !me) {
+      // MoWorld: não deixa marcar mais alvos do que dá para atender agora —
+      // mísseis prontos somando os silos e ouro para cada bomba.
+      const ready = this.readyMissiles();
+      if (me && ready !== null && this.nukeTargets.length >= ready) {
+        this.emitNukeBatch(
+          ready === 0
+            ? "⏳ Nenhum míssil pronto · espere o silo recarregar"
+            : `🚀 Só ${ready} ${ready === 1 ? "míssil pronto" : "mísseis prontos"} · suba o nível ou faça mais silos`,
+        );
+        return;
+      }
+      if (me && type !== null) {
+        me.actions(tile, [type])
+          .then((actions) => {
+            if (this.uiState.ghostStructure !== type) return;
+            const cost =
+              actions.buildableUnits.find((u) => u.type === type)?.cost ?? 0n;
+            const affordable =
+              cost > 0n ? Number(me.gold() / cost) : Number.MAX_SAFE_INTEGER;
+            if (this.nukeTargets.length >= affordable) {
+              this.emitNukeBatch(
+                `💰 Ouro para ${affordable} ${affordable === 1 ? "bomba" : "bombas"} só`,
+              );
+              return;
+            }
+            this.nukeTargets.push(tile);
+            this.emitNukeBatch();
+          })
+          .catch(() => {
+            this.nukeTargets.push(tile);
+            this.emitNukeBatch();
+          });
+        return;
+      }
       this.nukeTargets.push(tile);
       this.emitNukeBatch();
       return;

@@ -223,7 +223,9 @@
       "crown": "Ataque a coroa!",
       "finish": "Vamos finalizar [P1]!",
       "focus": "Foque em [P1]!",
-      "mirv": "Lance um MIRV no [P1]!"
+      "mirv": "Lance um MIRV no [P1]!",
+      "nuke": "Bombardeiem [P1]!",
+      "spend_gold": "Pare de guardar ouro, use!"
     },
     "cat": {
       "attack": "Atacar",
@@ -231,7 +233,8 @@
       "greet": "Saudações",
       "help": "Ajude-me",
       "misc": "Diversos",
-      "warnings": "Avisos"
+      "warnings": "Avisos",
+      "recent": "Recentes"
     },
     "defend": {
       "ally": "[P1] é meu aliado!",
@@ -258,7 +261,9 @@
       "thanks": "Obrigado!",
       "trust_broken": "Eu confiei em você...",
       "trust_me": "Você pode confiar em mim, prometo!",
-      "well_played": "Boa jogada!"
+      "well_played": "Boa jogada!",
+      "what_doing": "O que você está fazendo?!",
+      "why_attack": "Por que está me atacando?!"
     },
     "help": {
       "alliance": "Aliança?",
@@ -270,7 +275,9 @@
       "sorry_attack": "Desculpa, não queria te atacar.",
       "trade_partners": "Vamos ser parceiros comerciais!",
       "troops": "Por favor, me dê tropas!",
-      "troops_frontlines": "Envie tropas para as linhas da frente!"
+      "troops_frontlines": "Envie tropas para as linhas da frente!",
+      "break_alliance": "Quebre nossa aliança para eu poder pegar terra também!",
+      "renew_alliance": "Renove nossa aliança antes que acabe!"
     },
     "misc": {
       "build_closer": "Construa mais perto para pegar os trens!",
@@ -280,7 +287,8 @@
       "join_discord": "Você deveria entrar no servidor de Discord do MoWorld!",
       "pr": "Quando é que meu PR será mesclado...?",
       "strategy": "Ótima estratégia!",
-      "team_up": "Vamos nos Juntar contra [P1]!"
+      "team_up": "Vamos nos Juntar contra [P1]!",
+      "alliances_end_together": "Nossas alianças com [P1] acabam quase juntas!"
     },
     "search": "Procurar Jogadores...",
     "short": {
@@ -289,12 +297,15 @@
       },
       "help": {
         "sorry_attack": "Perdão pelo ataque!",
-        "troops_frontlines": "Tropas para o fronte!"
+        "troops_frontlines": "Tropas para o fronte!",
+        "break_alliance": "Quebre a aliança, preciso de terra!",
+        "renew_alliance": "Renove nossa aliança!"
       },
       "misc": {
         "coastline": "Deixe-me obter uma costa",
         "join_discord": "Entre no Discord!",
-        "pr": "Meu PR já foi mesclado?"
+        "pr": "Meu PR já foi mesclado?",
+        "alliances_end_together": "Alianças com [P1] acabam juntas"
       },
       "warnings": {
         "mirv_ready": "[P1] pode lançar uma MIRV agora!",
@@ -302,7 +313,10 @@
         "saving_for_mirv": "[P1] está guardando dinheiro para uma MIRV",
         "snowballing": "[P1] Está imparável",
         "stalemate": "Paz? Impasse.",
-        "stop_trading_all": "Pare todas as trocas!"
+        "stop_trading_all": "Pare todas as trocas!",
+        "renew_or_nuke": "Renove ou leva bomba!",
+        "stop_trading_enemies": "Pare de comerciar com inimigos!",
+        "stop_war": "Pare antes que outros aproveitem"
       }
     },
     "title": "Chat Rápido",
@@ -325,8 +339,14 @@
       "stop_trading": "Pare de negociar com [P1]!",
       "strong": "[P1] Está forte.",
       "weak": "[P1] Está fraco.",
-      "stop_trading_all": "Por favor, pare de negociar com todos!"
-    }
+      "stop_trading_all": "Por favor, pare de negociar com todos!",
+      "nuke_threat": "Pare agora ou eu te bombardeio!",
+      "renew_or_nuke": "Renove nossa aliança ou eu te bombardeio!",
+      "stop_trading_enemies": "Por favor, pare de comerciar com inimigos!",
+      "stop_war": "Vamos parar esta guerra antes que alguém se aproveite!"
+    },
+    "no_phrases": "Nenhuma frase encontrada",
+    "search_phrases": "Buscar frases..."
   },
   "clan_modal": {
     "applied": "Aplicado",
@@ -611,7 +631,8 @@
     "slider_tooltip": "{percent}% • {amount}",
     "summary_keep": "Manter",
     "target_dead": "Alvo eliminado",
-    "target_dead_note": "Você não pode enviar recursos para um jogador eliminado."
+    "target_dead_note": "Você não pode enviar recursos para um jogador eliminado.",
+    "scroll_to_top": "Voltar ao topo"
   },
   "control_panel": {
     "allied_afk_neighbor_info": "Você pode atacar jogadores desconectados mesmo se estiver aliado com eles.",
@@ -619,7 +640,8 @@
     "attack_ratio": "{percent}%\n({troops})",
     "low_troops_warning": "Você esta com muito pouco tropas — Você sempre deve deixar algumas para defender-se.",
     "teammate_afk_neighbor_info": "Você pode atacar Companheiros de Equipe desconectados.",
-    "traitor_neighbor_info": "Você pode trair traidores sem virar um traidor."
+    "traitor_neighbor_info": "Você pode trair traidores sem virar um traidor.",
+    "attack_ratio_button": "Proporção de ataque: {percent}%"
   },
   "cosmetics": {
     "adfree": "Livre de anúncios para sempre!",
@@ -1601,7 +1623,23 @@
     "worldinverted": "O Mundo Invertido",
     "yangtzeriver": "Rio Yangtze",
     "yellowsea": "O Mar Amarelo",
-    "yenisei": "Yenisei"
+    "yenisei": "Yenisei",
+    "atlas": "Atlas",
+    "benelux": "Benelux",
+    "brahmaputra": "Bramaputra",
+    "brainrot": "Brain Rot",
+    "canada": "Canadá",
+    "london": "Londres",
+    "mexico": "México",
+    "ommatrypta": "Ommatrypta",
+    "ottomanempire": "Império Otomano",
+    "paris": "Paris",
+    "turkiye": "Turquia",
+    "tutorial": "Tutorial",
+    "ukraine": "Ucrânia",
+    "world10000": "Mundo 10000",
+    "world4000": "Mundo 4000",
+    "zealandia": "Zelândia"
   },
   "map_categories": {
     "africa": "África",
@@ -1798,7 +1836,9 @@
     "traitor": "Traidor",
     "troops": "Tropas",
     "start_trade_all": "Começar a Negociar com Todos",
-    "stop_trade_all": "Parar de Negociar com Todos"
+    "stop_trade_all": "Parar de Negociar com Todos",
+    "start_trade_enemies": "Comerciar com inimigos",
+    "stop_trade_enemies": "Parar de comerciar com inimigos"
   },
   "player_profile": {
     "current_run": "Tentativa atual",
@@ -2814,5 +2854,55 @@
     "step_counter": "Passo {current} de {total}",
     "won_body": "Você aprendeu o básico. Na partida de verdade, o primeiro toque num alvo mostra a força dele e o segundo ataca. Um guia rápido mostra construções, alianças, bombas e mais.",
     "won_title": "Você venceu!"
+  },
+  "saved_games": {
+    "code_placeholder": "Cole um link ou código de jogo compartilhado",
+    "copy_link": "Copiar link",
+    "delete": "Apagar",
+    "delete_confirm": "Apagar \"{name}\"? Não dá para desfazer.",
+    "empty": "Nenhum jogo salvo ainda. Salve um pelo menu da partida.",
+    "error": {
+      "code_invalid": "Isso não é um link ou código de jogo compartilhado.",
+      "copy_failed": "Não foi possível copiar o link.",
+      "download_failed": "Não foi possível baixar o jogo salvo. Tente de novo.",
+      "list_failed": "Não foi possível carregar seus jogos salvos.",
+      "load_failed": "Não foi possível iniciar o jogo salvo.",
+      "name_invalid": "Esse nome não é permitido.",
+      "name_not_shareable": "Esse nome não pode aparecer num jogo compartilhado. Renomeie primeiro.",
+      "not_found": "Esse jogo salvo não existe mais.",
+      "not_singleplayer": "Só jogos solo podem ser carregados.",
+      "request_failed": "Algo deu errado. Tente de novo.",
+      "shared_not_found": "Esse jogo compartilhado não está disponível. Pode ter sido apagado ou ficado privado.",
+      "unreadable": "Esse jogo salvo não pode ser carregado nesta versão do jogo."
+    },
+    "link_copied": "Link copiado",
+    "loading": "Carregando…",
+    "open": "Abrir",
+    "play": "Jogar",
+    "rename": "Renomear",
+    "rename_save": "Salvar",
+    "save_desc": "Salve esta partida para continuar depois",
+    "save_label": "Salvar partida",
+    "save_status": {
+      "limit": "Você chegou ao limite de jogos salvos. Apague um no menu Solo primeiro.",
+      "not_found": "Não foi possível salvar a partida. Tente de novo.",
+      "rejected": "Esta partida não pôde ser salva.",
+      "request_failed": "Não foi possível salvar a partida. Tente de novo.",
+      "saved": "Salvo! Está no menu Solo.",
+      "saving": "Salvando…",
+      "unauthorized": "Entre na conta para salvar partidas."
+    },
+    "share": "Compartilhar",
+    "shared_badge": "Compartilhado",
+    "shared_title": "Jogo compartilhado",
+    "title": "Jogos salvos",
+    "unshare": "Parar de compartilhar"
+  },
+  "notifications": {
+    "empty": "Nenhuma notificação nova",
+    "friend_request": "Pedido de amizade",
+    "new_version": "A versão {version} já está no ar!",
+    "title": "Notificações",
+    "view_release_notes": "Ver novidades"
   }
 }

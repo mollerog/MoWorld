@@ -578,7 +578,39 @@ export class UnitDisplay extends LitElement implements Controller {
     return false;
   }
 
+  /**
+   * MoWorld: mísseis dos silos — prontos, total (soma dos níveis) e segundos
+   * até o próximo recarregar. Cada silo guarda tantos quanto o seu nível.
+   */
+  private missileStatus(): { ready: number; total: number; nextS: number } {
+    const me = this.game?.myPlayer();
+    let ready = 0;
+    let total = 0;
+    let next = Infinity;
+    const cooldown = this.game?.config().SiloCooldown?.() ?? 90;
+    const now = this.game?.ticks?.() ?? 0;
+    for (const silo of me?.units?.(UnitType.MissileSilo) ?? []) {
+      if (silo.isUnderConstruction?.()) continue;
+      const queue = silo.missileTimerQueue?.() ?? [];
+      const level = silo.level?.() ?? 1;
+      total += level;
+      ready += Math.max(0, level - queue.length);
+      for (const launched of queue) {
+        next = Math.min(next, launched + cooldown - now);
+      }
+    }
+    return {
+      ready,
+      total,
+      nextS: Number.isFinite(next) ? Math.max(1, Math.ceil(next / 10)) : 0,
+    };
+  }
+
   private cooldownLabel(item: UnitType): string | null {
+    if (item === UnitType.AtomBomb || item === UnitType.HydrogenBomb) {
+      const m = this.missileStatus();
+      return m.total > 0 && m.ready === 0 ? `${m.nextS}s` : null;
+    }
     const ticks = this.cooldownTicks(item);
     if (ticks <= 0) return null;
     const secs = Math.ceil(ticks / 10);
@@ -807,7 +839,7 @@ export class UnitDisplay extends LitElement implements Controller {
         <div
           class="${
             this.canBuild(unitType) ? "" : "opacity-40"
-          } border border-slate-500 rounded-sm max-lg:landscape:h-7.5 side-bar:h-12 side-bar:min-w-6.5 w-full px-0.5 side-bar:px-0 pb-0.5 flex items-center justify-center gap-0.5 cursor-pointer lg:justify-start mw-unit-cell
+          } relative border border-slate-500 rounded-sm max-lg:landscape:h-7.5 side-bar:h-12 side-bar:min-w-6.5 w-full px-0.5 side-bar:px-0 pb-0.5 flex items-center justify-center gap-0.5 cursor-pointer lg:justify-start mw-unit-cell
              ${
             selected
               ? "pointer-fine:hover:bg-gray-400/10"
@@ -846,6 +878,8 @@ export class UnitDisplay extends LitElement implements Controller {
                     : highlightTypesForUnit(selectedGhost),
                 ),
               );
+              // MoWorld: tocou sem ouro: diz quanto falta.
+              this.showGoldShortfall(unitType, structureKey);
             }
             this.requestUpdate();
           }}
@@ -913,9 +947,68 @@ export class UnitDisplay extends LitElement implements Controller {
               }</span
             >
           </div>
+          ${this.renderGoldProgress(unitType)}
+          ${this.renderMissileBadge(unitType)}
         </div>
       </div>
     `;
+  }
+
+  /**
+   * MoWorld: sem ouro para comprar, uma barrinha no pé do botão mostra
+   * quanto já tem do preço.
+   */
+  private renderGoldProgress(unitType: UnitType) {
+    if (this.canAfford(unitType) || this.exhausted(unitType)) return nothing;
+    if (this.game?.config().isUnitDisabled(unitType)) return nothing;
+    const cost = this.cost(unitType);
+    if (cost <= 0n) return nothing;
+    const gold = this.game?.myPlayer()?.gold() ?? 0n;
+    const pct = Number((gold * 100n) / cost);
+    return html`<div
+      class="pointer-events-none absolute bottom-0.5 left-1 right-1 h-[3px] overflow-hidden rounded-full bg-white/10"
+      data-gold-progress
+    >
+      <div
+        class="h-full rounded-full bg-amber-400/80"
+        style="width:${Math.min(100, Math.max(0, pct))}%"
+      ></div>
+    </div>`;
+  }
+
+  /** MoWorld: "2/3" — mísseis prontos do total, nas bombas. */
+  private renderMissileBadge(unitType: UnitType) {
+    if (unitType !== UnitType.AtomBomb && unitType !== UnitType.HydrogenBomb) {
+      return nothing;
+    }
+    const m = this.missileStatus();
+    if (m.total === 0) return nothing;
+    return html`<span
+      class="pointer-events-none absolute top-0.5 right-0.5 rounded-full border border-white/15 px-[3px] text-[8px] font-extrabold leading-[11px] tabular-nums ${
+        m.ready === 0
+          ? "bg-slate-700 text-amber-300"
+          : "bg-emerald-600 text-white"
+      }"
+      data-missile-badge
+      >${m.ready}/${m.total}</span
+    >`;
+  }
+
+  /** MoWorld: aviso "Faltam X de ouro" ao tocar numa construção cara. */
+  private showGoldShortfall(unitType: UnitType, structureKey: string) {
+    if (this.canAfford(unitType) || this.exhausted(unitType)) return;
+    if (this.game?.config().isUnitDisabled(unitType)) return;
+    const missing = this.cost(unitType) - (this.game?.myPlayer()?.gold() ?? 0n);
+    if (missing <= 0n) return;
+    window.dispatchEvent(
+      new CustomEvent("show-message", {
+        detail: {
+          message: `Faltam ${renderNumber(missing)} de ouro para ${translateText("unit_type." + structureKey)}`,
+          color: "red",
+          duration: 2500,
+        },
+      }),
+    );
   }
 
   private renderUnitTooltip() {

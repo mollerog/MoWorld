@@ -153,7 +153,7 @@ export class ControlBar extends LitElement implements Controller {
         translate="no"
       >
         <div
-          class="flex items-center gap-2 text-[10px] font-extrabold tracking-wider"
+          class="mw-cb-row1 flex items-center gap-2 text-[10px] font-extrabold tracking-wider"
         >
           ${
             s.chip
@@ -180,11 +180,11 @@ export class ControlBar extends LitElement implements Controller {
             >#${renderNumber(s.myRank)} · ${this.pct(s.myShare)}</span
           >
           <span
-            class="ml-auto shrink-0 whitespace-nowrap text-amber-400 tabular-nums"
+            class="mw-cb-meta ml-auto shrink-0 whitespace-nowrap text-amber-400 tabular-nums"
             >META ${s.goal}%</span
           >
         </div>
-        <div class="relative mt-1 h-2 rounded-full bg-white/10">
+        <div class="mw-cb-bar relative mt-1 h-2 rounded-full bg-white/10">
           <div
             class="absolute inset-y-0 left-0 rounded-full transition-[width] duration-300"
             style="width:max(3px, ${clamp(s.myShare)}%); background:${s.myColor}"
@@ -220,7 +220,9 @@ export class ControlBar extends LitElement implements Controller {
             title="Expansão automática: cresce sozinho para a terra livre e as tribos vizinhas (nunca ataca nações nem pessoas)"
             @click=${() => this.setAutoExpand(!this.autoExpand)}
           >
-            🌱 Auto ${this.autoExpand ? "ligado" : "desligado"}
+            🌱<span class="mw-cb-autolabel">
+              Auto ${this.autoExpand ? "ligado" : "desligado"}</span
+            >
           </button>
           ${
             s.rival

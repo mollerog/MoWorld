@@ -2609,14 +2609,29 @@ describe("BuildPreviewController touch preview", () => {
 });
 
 describe("MoWorld: seletor de bombas e MIRV", () => {
-  function controllerFor(type: UnitType, shieldTicks = 0) {
+  function controllerFor(
+    type: UnitType,
+    shieldTicks = 0,
+    silos: { level: number; reloading: number }[] = [
+      { level: 2, reloading: 0 },
+    ],
+    gold = 10_000_000n,
+  ) {
     const me = {
       actions: () =>
         Promise.resolve({
           buildableUnits: [
             { type: UnitType.MIRV, targetShieldTicks: shieldTicks },
+            { type: UnitType.AtomBomb, cost: 750_000n },
           ],
         }),
+      units: () =>
+        silos.map((s) => ({
+          isUnderConstruction: () => false,
+          level: () => s.level,
+          missileTimerQueue: () => new Array(s.reloading).fill(0),
+        })),
+      gold: () => gold,
     };
     const game = {
       myPlayer: () => me,
@@ -2646,10 +2661,42 @@ describe("MoWorld: seletor de bombas e MIRV", () => {
     return { controller, pushed };
   }
 
-  test("bombas: o lote inteiro sai e só o último lançamento fecha o seletor", () => {
+  const tick = () => new Promise((r) => setTimeout(r, 0));
+
+  test("bombas: só marca alvos até os mísseis prontos", async () => {
+    const { controller } = controllerFor(UnitType.AtomBomb, 0, [
+      { level: 2, reloading: 1 },
+      { level: 1, reloading: 0 },
+    ]);
+    for (const x of [100, 300, 500]) {
+      controller.toggleNukeTarget(x, x);
+      await tick();
+    }
+    // 2 prontos (1 de cada silo): o terceiro não entra.
+    expect(controller.nukeTargets).toHaveLength(2);
+  });
+
+  test("bombas: só marca alvos até o ouro que tem", async () => {
+    const { controller } = controllerFor(
+      UnitType.AtomBomb,
+      0,
+      [{ level: 5, reloading: 0 }],
+      1_600_000n,
+    );
+    for (const x of [100, 300, 500]) {
+      controller.toggleNukeTarget(x, x);
+      await tick();
+    }
+    // 1,6M dá para 2 bombas de 750K.
+    expect(controller.nukeTargets).toHaveLength(2);
+  });
+
+  test("bombas: o lote inteiro sai e só o último lançamento fecha o seletor", async () => {
     const { controller, pushed } = controllerFor(UnitType.AtomBomb);
     controller.toggleNukeTarget(100, 100);
+    await tick();
     controller.toggleNukeTarget(300, 300);
+    await tick();
     expect(pushed).toHaveLength(0);
     controller.launchNukeTargets();
     expect(pushed.map((p) => p.endsPlacement)).toEqual([false, true]);

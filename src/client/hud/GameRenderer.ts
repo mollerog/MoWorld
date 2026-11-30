@@ -57,6 +57,7 @@ import { PlayerPanel } from "./layers/PlayerPanel";
 import { ReplayPanel } from "./layers/ReplayPanel";
 import { SettingsModal } from "./layers/SettingsModal";
 import { SpawnTimer } from "./layers/SpawnTimer";
+import { TapFeedback } from "./layers/TapFeedback";
 import { TargetPopup } from "./layers/TargetPopup";
 import { TotalVictory } from "./layers/TotalVictory";
 import { TutorialPanel } from "./layers/TutorialPanel";
@@ -467,6 +468,7 @@ export function createRenderer(
     immunityTimer,
     challengeObjective,
     nukeQueue,
+    new TapFeedback(game, eventBus, transformHandler),
     new CombatLogRecorder(game),
     gameLeftSidebar,
     unitDisplay,

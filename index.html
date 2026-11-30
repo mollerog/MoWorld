@@ -573,7 +573,52 @@
           transform: none;
         }
         body.in-game player-info-overlay .bg-gray-800\/92 {
-          margin-top: 128px !important;
+          margin-top: 112px !important;
+        }
+        /* Celular em pé: a barra de CONTROLE vira 2 linhas (texto + barra de
+           progresso) em vez de 3 — sobra mais mapa. O "Auto" fica só o 🌱
+           (verde quando ligado) e o líder vai para a mesma linha. */
+        moworld-control-bar .moworld-control-bar {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          column-gap: 6px;
+          padding-top: 5px !important;
+          padding-bottom: 6px !important;
+        }
+        moworld-control-bar .mw-cb-row1 {
+          order: 1;
+          flex: 1 1 auto;
+          min-width: 0;
+          gap: 6px !important;
+        }
+        moworld-control-bar .mw-cb-row1 .mw-cb-label {
+          display: none;
+        }
+        moworld-control-bar .mw-cb-row3 {
+          order: 2;
+          flex: 0 1 auto;
+          min-width: 0;
+          margin-top: 0 !important;
+          gap: 4px !important;
+          font-size: 10px !important;
+        }
+        moworld-control-bar .mw-cb-row3 .mw-cb-time,
+        moworld-control-bar .mw-cb-autolabel {
+          display: none;
+        }
+        moworld-control-bar .mw-cb-row3 button {
+          margin-right: 2px !important;
+          padding: 0 5px !important;
+        }
+        moworld-control-bar .mw-cb-row3 .truncate {
+          max-width: 6.5rem !important;
+        }
+        moworld-control-bar .mw-cb-bar {
+          order: 3;
+          flex-basis: 100%;
+          margin-top: 4px !important;
+          height: 6px !important;
         }
       }
       /* Celular em pé (variante side-bar do jogo: <1024px e retrato):
@@ -583,6 +628,11 @@
       @media (max-width: 1023px) and (orientation: portrait) {
         body.in-game {
           --mw-top-clear: calc(env(safe-area-inset-top) + 142px);
+        }
+        @media (max-width: 767px) {
+          body.in-game {
+            --mw-top-clear: calc(env(safe-area-inset-top) + 112px);
+          }
         }
         body.in-game .moworld-bar > unit-display {
           top: var(--mw-top-clear) !important;
@@ -823,7 +873,7 @@
       }
       @media (max-width: 767px) and (orientation: portrait) {
         body.in-game player-info-overlay .bg-gray-800\/92 {
-          margin-top: calc(128px + env(safe-area-inset-top)) !important;
+          margin-top: calc(112px + env(safe-area-inset-top)) !important;
         }
       }
       /* Botões de construção iguais em todas as telas. */
