@@ -859,6 +859,12 @@
         font-size: 12px !important;
         line-height: 1.35;
       }
+      /* Notificações, pedidos e chat: largura máxima, para não cobrir o
+         mapa no celular deitado e no tablet (antes ocupavam a coluna toda). */
+      body.in-game :is(events-display, actionable-events, chat-display) > div {
+        max-width: min(340px, 100%);
+        margin-left: auto;
+      }
       /* Notificações (quadro normal, importante e pedidos): balões
          afastados das bordas da tela no celular. */
       @media (max-width: 1023px) {
