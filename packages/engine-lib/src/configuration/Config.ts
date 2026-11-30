@@ -87,6 +87,26 @@ const OVERTIME_DEFAULTS = {
   dropPercentPerMinute: 2,
 };
 
+/**
+ * MoWorld: meta de vitória e meta caindo com o tempo, por dificuldade.
+ * Simulação (12 partidas de 60 min, só nações): no Difícil e no Impossível
+ * a partida travava entre 40% e 70%, então a meta é menor e começa a cair
+ * mais cedo. Ligada por padrão; quem cria a partida ainda pode desligar ou
+ * mudar o minuto (gameConfig.overtime) e a meta (winThresholdTenths).
+ */
+export function moworldWinRule(difficulty: Difficulty | undefined): {
+  percent: number;
+  overtimeStartMinutes: number;
+} {
+  switch (difficulty) {
+    case Difficulty.Hard:
+    case Difficulty.Impossible:
+      return { percent: 70, overtimeStartMinutes: 40 };
+    default:
+      return { percent: PERCENT_TILES_OWNED_TO_WIN, overtimeStartMinutes: 60 };
+  }
+}
+
 export class Config {
   private unitInfoCache = new Map<UnitType, UnitInfo>();
   constructor(
@@ -139,9 +159,11 @@ export class Config {
   overtimeConfig(): typeof OVERTIME_DEFAULTS {
     const c = this._gameConfig.overtime;
     const d = OVERTIME_DEFAULTS;
+    const rule = moworldWinRule(this._gameConfig.difficulty);
     return {
-      enabled: c?.enabled ?? d.enabled,
-      startMinutes: c?.startMinutes ?? d.startMinutes,
+      // MoWorld: ligada por padrão, no minuto da dificuldade.
+      enabled: c?.enabled ?? true,
+      startMinutes: c?.startMinutes ?? rule.overtimeStartMinutes,
       // The drop rate is internal (not wire-configurable): always the default.
       dropPercentPerMinute: d.dropPercentPerMinute,
     };
@@ -418,7 +440,8 @@ export class Config {
   // GameConfig.winThresholdTenths).
   percentageTilesOwnedToWinTenths(elapsedGameSeconds: number): number {
     const base =
-      this._gameConfig.winThresholdTenths ?? PERCENT_TILES_OWNED_TO_WIN * 10;
+      this._gameConfig.winThresholdTenths ??
+      moworldWinRule(this._gameConfig.difficulty).percent * 10;
     const sd = this.overtimeConfig();
     if (!sd.enabled) {
       return base;

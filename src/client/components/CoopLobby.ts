@@ -53,7 +53,7 @@ const MODES: { mode: CoopMode; label: string; info: string }[] = [
   {
     mode: "duo",
     label: "Dupla",
-    info: "Vocês dois aliados para sempre, contra as nações (que também brigam entre si). Vencem juntos com 80% das terras somadas.",
+    info: "Vocês dois aliados para sempre, contra as nações (que também brigam entre si). Vencem juntos com a meta de terras somadas (80%, ou 70% no Difícil e no Impossível).",
   },
   {
     mode: "world",

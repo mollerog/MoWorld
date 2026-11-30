@@ -654,7 +654,11 @@ describe("WinCheckExecution - Overtime", () => {
   });
 
   test("threshold never decays when the mode is off", async () => {
-    const game = await setup("big_plains", { gameMode: GameMode.FFA });
+    // MoWorld: a meta caindo vem ligada por padrão; desligada, não cai.
+    const game = await setup("big_plains", {
+      gameMode: GameMode.FFA,
+      overtime: { enabled: false },
+    });
     expect(game.config().percentageTilesOwnedToWin(10_000)).toBe(80);
   });
 

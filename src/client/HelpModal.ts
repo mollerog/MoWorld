@@ -521,7 +521,7 @@ export class HelpModal extends BaseModal {
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div class="bg-black/20 rounded-xl border border-white/10 px-4 py-3">
                 <div class="text-sm font-bold text-white mb-1">📊 Card de status (topo)</div>
-                <p class="!mb-0 text-sm text-white/70">Tempo de proteção ou contagem para começar, sua posição e % do mapa, a linha de progresso até a META de 80% e quem está em 1º/2º.</p>
+                <p class="!mb-0 text-sm text-white/70">Tempo de proteção ou contagem para começar, sua posição e % do mapa, a linha de progresso até a META (80% no Fácil e no Médio, 70% no Difícil e no Impossível; ela vai baixando depois de 60 min, ou 40 min no Difícil e no Impossível) e quem está em 1º/2º.</p>
               </div>
               <div class="bg-black/20 rounded-xl border border-white/10 px-4 py-3">
                 <div class="text-sm font-bold text-white mb-1">🏆 Painel da esquerda</div>

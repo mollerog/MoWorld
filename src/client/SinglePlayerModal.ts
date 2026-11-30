@@ -9,6 +9,7 @@ import {
 } from "@openfront/engine-api/game/GameTypes";
 import type { SnapshotHeader } from "@openfront/engine-api/game/SnapshotHeader";
 import { TeamCountConfig } from "@openfront/engine-api/Schemas";
+import { moworldWinRule } from "@openfront/engine-lib/configuration/Config";
 import { DoomsdayClockSpeed } from "@openfront/engine-lib/game/DoomsdayClock";
 import { UserMeResponse } from "@openfront/shared/ApiSchemas";
 import { assetUrl } from "@openfront/shared/AssetUrls";
@@ -151,7 +152,7 @@ const DEFAULT_OPTIONS = {
   waterNukes: false,
   doomsdayClock: false,
   doomsdayClockSpeed: "normal" as DoomsdayClockSpeed,
-  overtime: false,
+  overtime: true,
   overtimeStartMinutes: undefined as number | undefined,
 } as const;
 
@@ -535,8 +536,9 @@ export class SinglePlayerModal extends BaseModal {
         .inputStep=${1}
         .inputValue=${this.overtimeStartMinutes}
         .inputAriaLabel=${translateText("game_settings.overtime")}
-        .inputPlaceholder=${translateText("game_settings.mins_placeholder")}
-        .defaultInputValue=${30}
+        .inputPlaceholder=${String(
+          moworldWinRule(this.selectedDifficulty).overtimeStartMinutes,
+        )}
         .minValidOnEnable=${1}
         .onToggle=${this.handleOvertimeToggle}
         .onInput=${this.handleOvertimeMinutesInput}
@@ -904,7 +906,7 @@ export class SinglePlayerModal extends BaseModal {
     this.waterNukes = config.waterNukes ?? false;
     this.doomsdayClock = config.doomsdayClock ?? false;
     this.doomsdayClockSpeed = config.doomsdayClockSpeed ?? "normal";
-    this.overtime = config.overtime ?? false;
+    this.overtime = config.overtime ?? true;
     this.overtimeStartMinutes = config.overtimeStartMinutes;
 
     await this.loadNationCount();
@@ -1386,14 +1388,16 @@ export class SinglePlayerModal extends BaseModal {
                   },
                 }
               : {}),
-            ...(this.overtime
+            // MoWorld: a meta caindo vem ligada; desligar manda enabled:false.
+            // Sem minuto escolhido, o motor usa o da dificuldade.
+            overtime: this.overtime
               ? {
-                  overtime: {
-                    enabled: true,
-                    startMinutes: this.overtimeStartMinutes ?? 30,
-                  },
+                  enabled: true,
+                  ...(this.overtimeStartMinutes !== undefined
+                    ? { startMinutes: this.overtimeStartMinutes }
+                    : {}),
                 }
-              : {}),
+              : { enabled: false },
           },
           lobbyCreatedAt: Date.now(), // ms; server should be authoritative in MP
         },
