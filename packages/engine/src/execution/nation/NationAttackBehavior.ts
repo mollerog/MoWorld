@@ -597,6 +597,16 @@ export class NationAttackBehavior extends AiAttackBehavior {
   private retaliate(): boolean {
     const attacker = this.findIncomingAttackPlayer();
     if (attacker === null) return false;
+    // MoWorld: contra uma pessoa, a nação só revida quando consegue empurrar
+    // de volta. Antes ela anulava todo ataque no mesmo instante, mesmo sem
+    // tropas para avançar: a troca era 1 para 1 e, para quem joga, o ataque
+    // "não fazia nada". Sem força para avançar, ela se defende pela terra.
+    if (
+      attacker.type() === PlayerType.Human &&
+      !this.canPushBackAgainst(attacker)
+    ) {
+      return false;
+    }
     const { difficulty } = this.game.config().gameConfig();
     if (
       (difficulty === Difficulty.Hard ||
@@ -607,6 +617,28 @@ export class NationAttackBehavior extends AiAttackBehavior {
       return this.sendRetaliation(attacker);
     }
     return this.sendAttack(attacker, true);
+  }
+
+  /**
+   * MoWorld: tem tropas de sobra para anular o ataque de `attacker` e ainda
+   * igualar o exército de casa dele (a mesma conta de sendRetaliation para
+   * empurrar, e não só anular)?
+   */
+  private canPushBackAgainst(attacker: Player): boolean {
+    let incoming = 0;
+    for (const attack of this.player.incomingAttacks()) {
+      if (attack.attacker() === attacker) incoming += attack.troops();
+    }
+    let pressing = 0;
+    for (const attack of this.player.outgoingAttacks()) {
+      if (attack.target() === attacker) pressing += attack.troops();
+    }
+    const maxTroops = this.game.config().maxTroops(this.player);
+    const spare = Math.min(
+      this.homeTroops() - maxTroops * this.expandRatio,
+      this.neighborTroopCap(attacker),
+    );
+    return spare >= incoming + Math.max(0, attacker.troops() - pressing);
   }
 
   // Hard & Impossible keep their troops home while under attack, Medium only sometimes
@@ -1089,6 +1121,19 @@ export class NationAttackBehavior extends AiAttackBehavior {
   }
 
   // Bot attacks don't count as threats
+  /**
+   * MoWorld: enquanto uma pessoa ataca esta nação, um ataque nosso contra ela
+   * só anularia o dela 1 para 1 (o jogo cancela ataques de frente). A nação
+   * só faz isso se conseguir empurrar de volta; senão, se defende pela terra.
+   */
+  protected override holdsBackFrom(target: Player): boolean {
+    if (target.type() !== PlayerType.Human) return false;
+    const attackingUs = this.player
+      .incomingAttacks()
+      .some((a) => a.attacker() === target);
+    return attackingUs && !this.canPushBackAgainst(target);
+  }
+
   protected override ignoresAttacksFrom(attacker: Player): boolean {
     return attacker.type() === PlayerType.Bot;
   }

@@ -106,7 +106,7 @@ async function setupBehavior(
     },
     [
       new PlayerInfo("nation", PlayerType.Nation, null, "nation_id"),
-      new PlayerInfo("enemy", PlayerType.Human, null, "enemy_id"),
+      new PlayerInfo("enemy", PlayerType.Nation, null, "enemy_id"),
     ],
   );
 

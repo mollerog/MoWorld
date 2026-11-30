@@ -270,12 +270,21 @@ export abstract class AiAttackBehavior {
     return troops < 1 ? null : troops;
   }
 
+  /**
+   * MoWorld: não manda ataque por terra contra `target` agora (ver
+   * NationAttackBehavior). Por padrão, nunca segura.
+   */
+  protected holdsBackFrom(_target: Player): boolean {
+    return false;
+  }
+
   protected sendLandAttack(
     target: Player | TerraNullius,
     sendTroops = (reserveTroops: number) => this.homeTroops() - reserveTroops,
     opponent?: Player,
   ): boolean {
     if (target.isPlayer() && this.tooManyOnHuman(target)) return false;
+    if (target.isPlayer() && this.holdsBackFrom(target)) return false;
     const troops = this.calculateAttackTroops(target, sendTroops, opponent);
     if (troops === null) {
       return false;

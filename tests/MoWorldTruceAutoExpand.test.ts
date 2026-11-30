@@ -188,6 +188,8 @@ describe("MoWorld: nações em fila em cima do humano", () => {
 
   test("a nação que o humano ataca sempre pode revidar e não conta", async () => {
     const { g, me, n1, n2, n3, behavior } = await arena(Difficulty.Medium);
+    // Você fraca: contra uma pessoa, a nação só revida se consegue empurrar.
+    me.removeTroops(me.troops() - 30_000);
     g.addExecution(new AttackExecution(20_000, me, n2.id()));
     g.addExecution(new AttackExecution(20_000, n1, me.id()));
     executeTicks(g, 2);
@@ -249,4 +251,3 @@ test("Médio: o limite vale também para quem mira o líder (ataque direto por t
   );
   expect(b.strike(me)).toBe(false);
 });
-

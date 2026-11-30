@@ -637,6 +637,12 @@ describe("Hard/Impossible troop floor", () => {
     testGame.executeNextTick();
     expect(attacker.incomingAttacks().length).toBeGreaterThan(0);
 
+    // MoWorld: contra uma pessoa que ela não consegue empurrar de volta, a
+    // nação não anula o ataque (se defende pela terra).
+    expect(behavior.sendAttack(neighbor)).toBe(false);
+    // Contra uma pessoa fraca, revida — e o bypass do teto vale.
+    neighbor.removeTroops(neighbor.troops() - 10_000);
+
     // With incoming attacks, troopSendCap raises to at least totalIncoming
     const addExecSpy = vi.spyOn(testGame, "addExecution");
     const result = behavior.sendAttack(neighbor);
@@ -864,8 +870,8 @@ describe("Retaliation by difficulty - end-to-end via maybeAttack", () => {
   async function setupRetaliation(difficulty: Difficulty) {
     const testGame = await setup("big_plains", { difficulty }, [
       new PlayerInfo("nation", PlayerType.Nation, null, "nation_id"),
-      new PlayerInfo("enemy", PlayerType.Human, null, "enemy_id"),
-      new PlayerInfo("other", PlayerType.Human, null, "other_id"),
+      new PlayerInfo("enemy", PlayerType.Nation, null, "enemy_id"),
+      new PlayerInfo("other", PlayerType.Nation, null, "other_id"),
     ]);
 
     const nation = testGame.player("nation_id");
