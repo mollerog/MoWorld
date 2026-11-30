@@ -134,6 +134,21 @@ export function counterAttackTroops(
   return Math.min(incomingTroops, available);
 }
 
+/**
+ * MoWorld: tropas do contra-ataque (espadinha). Manda o tamanho do ataque
+ * recebido (que se anula 1 para 1 com ele) mais a porcentagem escolhida, que
+ * sobra para tomar terra de volta. Antes mandava só o tamanho do ataque: o
+ * ataque dela parava, mas não sobrava nada para avançar.
+ */
+export function retaliationTroops(
+  incomingTroops: number,
+  ratioTroops: number,
+  totalTroops: number,
+): number {
+  const incoming = Number.isFinite(incomingTroops) ? incomingTroops : 0;
+  return Math.max(0, Math.min(incoming + ratioTroops, totalTroops));
+}
+
 export class SendBoatAttackIntentEvent implements GameEvent {
   constructor(
     public readonly dst: TileRef,

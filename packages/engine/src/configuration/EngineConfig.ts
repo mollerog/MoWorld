@@ -4,7 +4,6 @@ import {
   Gold,
   PlayerInfo,
   PlayerType,
-  TerrainType,
   TerraNullius,
   Tick,
   UnitType,
@@ -12,8 +11,13 @@ import {
 import { PlayerLike } from "@openfront/engine-api/game/ReadViews";
 import { TeamCountConfig } from "@openfront/engine-api/Schemas";
 import { NukeType } from "@openfront/engine-api/StatsSchemas";
+import {
+  AttackLogicInput,
+  AttackLogicResult,
+  computeAttackLogic,
+} from "@openfront/engine-lib/configuration/AttackLogic";
 import { Config } from "@openfront/engine-lib/configuration/Config";
-import { exp, log, pow, pow2 } from "@openfront/engine-lib/DetMath";
+import { exp, pow2 } from "@openfront/engine-lib/DetMath";
 import {
   assertNever,
   sigmoid,
@@ -22,134 +26,15 @@ import {
 } from "@openfront/engine-lib/Util";
 import type { EngineUnitInfo, Game, Player, Unit } from "../game/Game";
 
-export interface AttackLogicInput {
-  terrain: TerrainType;
-  attackTroops: number;
-  attacker: { type: PlayerType; numTiles: number };
-  /** null when attacking terra nullius. */
-  defender: {
-    type: PlayerType;
-    numTiles: number;
-    troops: number;
-    isTraitor: boolean;
-    /** Defender is disconnected and on the attacker's team. */
-    isDisconnectedTeammate: boolean;
-  } | null;
-  /** A defense post owned by the defender is in range of the tile. */
-  defenderHasDefensePost: boolean;
-  /** Fraction of land tiles with fallout, or null if the tile has no fallout. */
-  falloutRatio: number | null;
-  /** Tiles on the attack front this tick (plus jitter); fixed for the tick. */
-  borderSize: number;
-  /**
-   * MoWorld: land tiles of the map. Maps bigger than World fight as if each
-   * tile were 1/scale of a World tile (see mapCombatScale). Omitted = 1.
-   */
-  mapLandTiles?: number;
-}
-
-/** MoWorld: land tiles of the World map, the size the combat math is tuned for. */
-export const REFERENCE_LAND_TILES = 620_903;
-
-/**
- * MoWorld: how many times bigger than World the map is; 1 for anything
- * under 1.5× World. World 4000 ≈ 4. On those maps the large-territory bonus
- * counts tiles/scale, fronts move √scale faster and the base cost per tile
- * is divided by scale^0.4 (armies there are ~scale^0.6 bigger), so taking a
- * share of an enemy costs the same share of your army as on World. Defender
- * losses (troops per tile) already follow the map and need no change.
- */
-export function mapCombatScale(mapLandTiles: number | undefined): number {
-  if (mapLandTiles === undefined) return 1;
-  const ratio = mapLandTiles / REFERENCE_LAND_TILES;
-  // World-sized maps (and the test copy of World, ~5% bigger) stay exact.
-  return ratio < 1.5 ? 1 : ratio;
-}
-
-export interface AttackLogicResult {
-  attackerTroopLoss: number;
-  defenderTroopLoss: number;
-  /**
-   * Share of this tick's conquest budget the tile consumes. An attack keeps
-   * conquering tiles until the fractions sum to 1, so a tile costing 0.1
-   * means about ten such tiles per tick.
-   */
-  tickFraction: number;
-}
-
-// attackLogic tunables
-const LARGE_TERRITORY_MIDPOINT = 300_000;
-const LARGE_TERRITORY_STEEPNESS = 2.5;
-// Floors: a huge attacker's bonus bottoms at 0.3x (losses; speed uses the
-// deeper LARGE_ATTACKER_SPEED_DEPTH below), a huge defender's at 0.7x.
-const LARGE_ATTACKER_DEPTH = 0.7;
-const LARGE_DEFENDER_DEPTH = 0.3;
-const BOT_DEFENDER_LOSS_MULT = 0.7;
-const TERRA_NULLIUS_COST_SCALE = 2000;
-const TERRA_NULLIUS_MIN_COST = 5;
-const TERRA_NULLIUS_MAX_COST = 100;
-// Attacker loss = mag * clampedRatio * (BASE * largeAttackerBonus + DENSITY * troopsPerTile).
-// BASE is the old 0.48 ratio weight times the 0.965 large-defender sigmoid
-// tail that every defender used to get. DENSITY sets which stack size pays
-// the old 0.0052 density weight: at 0.0039 a stack of 3/4 the defender's
-// army matches the old cost, bigger stacks pay less, smaller pay more.
-const ATTACKER_LOSS_BASE = 0.463;
-/** Defender troops per attacking troop at or below which the attacker's losses stop shrinking */
-export const CHEAPEST_TROOP_RATIO = 0.6;
-/**
- * MoWorld: an attack smaller than the defender's whole army no longer pays
- * extra per tile (upstream: up to 2×). The defender's army sits spread
- * over its whole border, but the old ratio charged every attack as if all
- * of it stood on the attacked front: sending half your army at an equal
- * nation cost ~2.5× what it lost per tile, while its counter (into your
- * now half-empty land) paid the cheap rate. Capped at parity, the fight is
- * decided by who sends more, not by who stayed home.
- */
-const MAX_TROOP_RATIO = 1;
-const ATTACKER_LOSS_PER_DENSITY = 0.0039;
-// Speed divisor: 8.25 / 0.965, absorbing the same sigmoid tail. 8.25 is the
-// old 7.5 raised ~10%: v34 pace feedback said attacks felt a bit too slow, so
-// every player-vs-player attack lands ~10% faster across the board.
-const SPEED_COST_DIVISOR = 8.55;
-// Speed-only: the attacker's territory bonus runs a touch deeper for speed
-// than the 0.7 loss depth above (floor 0.27x vs 0.3x). Paired with the 0.82
-// sub-parity floor on the ratio curve, an overwhelming push lands ~18%
-// faster for a small attacker, ~20% at the 300k midpoint, ~25% for giants.
-const LARGE_ATTACKER_SPEED_DEPTH = 0.73;
-
-/**
- * Logistic in log(tiles): ~1 for small territories, easing down to
- * 1 - depth for huge ones, halfway at LARGE_TERRITORY_MIDPOINT.
- */
-function largeTerritoryBonus(numTiles: number, depth: number): number {
-  return (
-    1 -
-    depth *
-      sigmoid(
-        log(numTiles),
-        LARGE_TERRITORY_STEEPNESS,
-        log(LARGE_TERRITORY_MIDPOINT),
-      )
-  );
-}
-
-function terrainAttackBase(terrain: TerrainType): {
-  mag: number;
-  tileCost: number;
-} {
-  switch (terrain) {
-    case TerrainType.Plains:
-      return { mag: 80, tileCost: 16.5 };
-    case TerrainType.Highland:
-      return { mag: 100, tileCost: 20 };
-    case TerrainType.Mountain:
-      return { mag: 120, tileCost: 25 };
-    case TerrainType.Impassable:
-      throw new Error(`impassable terrain cannot be attacked`);
-    default:
-      throw new Error(`terrain type ${terrain} not supported`);
-  }
-}
+export {
+  CHEAPEST_TROOP_RATIO,
+  mapCombatScale,
+  REFERENCE_LAND_TILES,
+} from "@openfront/engine-lib/configuration/AttackLogic";
+export type {
+  AttackLogicInput,
+  AttackLogicResult,
+} from "@openfront/engine-lib/configuration/AttackLogic";
 
 /**
  * The engine's rules: everything in Config plus the tunables only the
@@ -157,10 +42,6 @@ function terrainAttackBase(terrain: TerrainType): {
  */
 export class EngineConfig extends Config {
   private engineUnitInfoCache = new Map<UnitType, EngineUnitInfo>();
-
-  traitorSpeedDebuff(): number {
-    return 0.8;
-  }
 
   teamLandShareWinThresholdTenths(): number {
     return 7;
@@ -172,20 +53,6 @@ export class EngineConfig extends Config {
 
   setGameType(gameType: GameType): void {
     this._gameConfig = { ...this._gameConfig, gameType };
-  }
-
-  falloutDefenseModifier(falloutRatio: number): number {
-    // falloutRatio is between 0 and 1
-    // So defense modifier is between [5, 2.5]
-    return 5 - falloutRatio * 2;
-  }
-
-  defensePostDefenseBonus(): number {
-    return 5;
-  }
-
-  defensePostSpeedBonus(): number {
-    return 3;
   }
 
   playerTeams(): TeamCountConfig {
@@ -568,107 +435,7 @@ export class EngineConfig extends Config {
    * attack is. The result reports that as a fraction of the tick.
    */
   attackLogic(input: AttackLogicInput): AttackLogicResult {
-    const { attackTroops, attacker, defender } = input;
-    let { mag, tileCost } = terrainAttackBase(input.terrain);
-    const scale = mapCombatScale(input.mapLandTiles);
-    const speedScale = Math.sqrt(scale);
-    // Armies grow with tiles^0.6 (troopCap), so on a map `scale`× bigger
-    // they are ~scale^0.6 bigger: a tile costs 1/scale^0.4 of World's to
-    // take the same share of an army per share of land.
-    const costScale = pow(scale, 0.4);
-
-    if (defender !== null && input.defenderHasDefensePost) {
-      mag *= this.defensePostDefenseBonus();
-      tileCost *= this.defensePostSpeedBonus();
-    }
-    if (input.falloutRatio !== null) {
-      const fallout = this.falloutDefenseModifier(input.falloutRatio);
-      mag *= fallout;
-      tileCost *= fallout;
-    }
-
-    if (defender === null) {
-      const tickBudget = input.borderSize * 2;
-      return {
-        attackerTroopLoss:
-          mag / (attacker.type === PlayerType.Bot ? 10 : 5) / costScale,
-        defenderTroopLoss: 0,
-        tickFraction:
-          within(
-            (TERRA_NULLIUS_COST_SCALE * tileCost) / attackTroops,
-            TERRA_NULLIUS_MIN_COST,
-            TERRA_NULLIUS_MAX_COST,
-          ) /
-          tickBudget /
-          speedScale,
-      };
-    }
-
-    if (defender.isDisconnectedTeammate) {
-      // No troop loss if defender is disconnected and on same team
-      mag = 0;
-    }
-    if (
-      (attacker.type === PlayerType.Human ||
-        attacker.type === PlayerType.Nation) &&
-      defender.type === PlayerType.Bot
-    ) {
-      mag *= BOT_DEFENDER_LOSS_MULT;
-    }
-
-    // Big territories are cheaper and faster to attack from and into, so
-    // late games stay dynamic. The attacker's bonus is the stronger one.
-    const largeAttackerBonus = largeTerritoryBonus(
-      attacker.numTiles / scale,
-      LARGE_ATTACKER_DEPTH,
-    );
-    const largeDefenderBonus = largeTerritoryBonus(
-      defender.numTiles / scale,
-      LARGE_DEFENDER_DEPTH,
-    );
-
-    const traitorLossMod = defender.isTraitor ? this.traitorDefenseDebuff() : 1;
-    const traitorCostMod = defender.isTraitor ? this.traitorSpeedDebuff() : 1;
-
-    // Defender loses its average troops-per-tile.
-    const defenderTroopLoss = defender.troops / defender.numTiles;
-
-    // Two ratios drive the attacker's loss: how outnumbered the attack is
-    // (defender army / attack stack, clamped: bigger pushes pay less per
-    // tile) scales a cost made of a base plus the defender's troop density
-    // (packed land is expensive, spread-thin land is cheap).
-    const troopRatio = defender.troops / attackTroops;
-    const attackerTroopLoss =
-      mag *
-      traitorLossMod *
-      within(troopRatio, CHEAPEST_TROOP_RATIO, MAX_TROOP_RATIO) *
-      ((ATTACKER_LOSS_BASE * largeAttackerBonus * largeDefenderBonus) /
-        costScale +
-        ATTACKER_LOSS_PER_DENSITY * defenderTroopLoss);
-
-    // Speed: a tile's cost in tick-fractions grows with how outnumbered the
-    // attack is. Floored at 0.82 below parity (overwhelming stacks land ~18%
-    // faster), then rising linearly (saturating at 7.5x), with a second ramp
-    // for hopeless attacks past 20x.
-    const speedCost =
-      (within(troopRatio, 0.82, 7.5) * within(troopRatio / 20, 1, 50)) /
-      SPEED_COST_DIVISOR;
-    const largeAttackerSpeedBonus = largeTerritoryBonus(
-      attacker.numTiles / scale,
-      LARGE_ATTACKER_SPEED_DEPTH,
-    );
-    return {
-      attackerTroopLoss,
-      defenderTroopLoss,
-      tickFraction:
-        (speedCost *
-          tileCost *
-          largeAttackerSpeedBonus *
-          largeDefenderBonus *
-          traitorCostMod) /
-        input.borderSize /
-        speedScale,
-    };
+    return computeAttackLogic(this, input);
   }
 
   boatAttackAmount(

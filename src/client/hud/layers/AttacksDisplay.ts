@@ -23,7 +23,7 @@ import {
 import {
   CancelAttackIntentEvent,
   CancelBoatIntentEvent,
-  counterAttackTroops,
+  retaliationTroops,
   SendAttackIntentEvent,
 } from "../../Transport";
 import { UIState } from "../../UIState";
@@ -212,9 +212,10 @@ export class AttacksDisplay extends LitElement implements Controller {
     const myPlayer = this.game.myPlayer();
     if (!myPlayer) return;
 
-    const counterTroops = counterAttackTroops(
+    const counterTroops = retaliationTroops(
       attack.troops,
       this.uiState.attackRatio * myPlayer.troops(),
+      myPlayer.troops(),
     );
     this.eventBus.emit(new SendAttackIntentEvent(attacker.id(), counterTroops));
   }

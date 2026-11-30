@@ -299,6 +299,21 @@ export class Config {
    * MoWorld: quantos MIRVs cada jogador (você ou nação) pode lançar na
    * partida inteira: o 1º custa 50M, o 2º 100M, e acabou.
    */
+  defensePostDefenseBonus(): number {
+    return 5;
+  }
+  defensePostSpeedBonus(): number {
+    return 3;
+  }
+  falloutDefenseModifier(falloutRatio: number): number {
+    // falloutRatio is between 0 and 1
+    // So defense modifier is between [5, 2.5]
+    return 5 - falloutRatio * 2;
+  }
+  traitorSpeedDebuff(): number {
+    return 0.8;
+  }
+
   maxMirvsPerPlayer(player?: PlayerLike): number {
     const gc = this._gameConfig;
     if (

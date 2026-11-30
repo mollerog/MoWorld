@@ -445,6 +445,17 @@ export class ControlPanel extends LitElement implements Controller {
     </div>`;
   }
 
+  /**
+   * MoWorld: a barra de tropas muda de cor quando o exército derrete —
+   * laranja abaixo de 50% do máximo, vermelha abaixo de 25%.
+   */
+  private troopFillClass(): string {
+    const ratio = this._troops / Math.max(this._maxTroops, 1);
+    if (ratio < 0.25) return "bg-red-500";
+    if (ratio < 0.5) return "bg-orange-400";
+    return "bg-malibu-blue";
+  }
+
   private calculateTroopBar(): { greenPercent: number; orangePercent: number } {
     const base = Math.max(this._maxTroops, 1);
     const greenPercentRaw = (this._troops / base) * 100;
@@ -469,7 +480,7 @@ export class ControlPanel extends LitElement implements Controller {
       >
         <div class="relative h-full">
           <div
-            class="absolute inset-y-0 left-0 w-full origin-left bg-malibu-blue transition-transform duration-200 ease-out"
+            class="absolute inset-y-0 left-0 w-full origin-left ${this.troopFillClass()} transition-transform duration-200 ease-out"
             style="transform: scaleX(${greenPercent / 100});"
           ></div>
           <div
@@ -538,7 +549,7 @@ export class ControlPanel extends LitElement implements Controller {
       >
         <div class="relative h-full">
           <div
-            class="absolute inset-y-0 left-0 w-full origin-left bg-malibu-blue transition-transform duration-200 ease-out"
+            class="absolute inset-y-0 left-0 w-full origin-left ${this.troopFillClass()} transition-transform duration-200 ease-out"
             style="transform: scaleX(${greenPercent / 100});"
           ></div>
           <div

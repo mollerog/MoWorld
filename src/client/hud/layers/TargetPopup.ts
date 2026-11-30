@@ -15,6 +15,7 @@ import { EventBus, GameEvent } from "@openfront/shared/EventBus";
 import { html, LitElement, nothing } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { findAttackAim } from "../../AimedAttack";
+import { Forecast, forecastAttack } from "../../AttackForecast";
 import { Controller } from "../../Controller";
 import { CloseViewEvent, ContextMenuEvent } from "../../InputHandler";
 import { TransformHandler } from "../../TransformHandler";
@@ -386,6 +387,42 @@ export class TargetPopup extends LitElement implements Controller {
     }
   }
 
+  /** Previsão do ataque (AttackForecast) a partir do toque. */
+  private forecast(
+    me: PlayerView,
+    owner: PlayerView,
+    tile: TileRef,
+    sending: number,
+  ): Forecast | null {
+    try {
+      const incoming = owner
+        .outgoingAttacks()
+        .filter((a) => a.targetID === me.smallID() && !a.retreating)
+        .reduce((sum, a) => sum + a.troops, 0);
+      return forecastAttack(this.game.config(), {
+        sending,
+        attacker: { type: me.type(), numTiles: me.numTilesOwned() },
+        defender: {
+          type: owner.type(),
+          numTiles: Math.max(1, owner.numTilesOwned()),
+          troops: owner.troops(),
+          isTraitor: owner.isTraitor(),
+        },
+        terrain: this.game.terrainType(tile),
+        defensePost: this.game.hasUnitNearby(
+          tile,
+          this.game.config().defensePostRange(),
+          UnitType.DefensePost,
+          owner.id(),
+        ),
+        incomingFromTarget: incoming,
+        mapLandTiles: this.game.numLandTiles(),
+      });
+    } catch {
+      return null;
+    }
+  }
+
   render() {
     const t = this.target;
     if (!t) return this.renderToast();
@@ -414,16 +451,24 @@ export class TargetPopup extends LitElement implements Controller {
         ?.targetShieldTicks ?? 0;
     const color = owner ? owner.territoryColor().toHex() : "#94a3b8";
     const theirs = owner?.troops() ?? 0;
-    // Força do ataque: tropas enviadas contra as tropas deles.
-    const ratio = theirs > 0 ? sending / theirs : Infinity;
-    const strength =
+    // Força do ataque: previsão com a mesma conta de combate do motor
+    // (AttackForecast) — quanto ela perde por tropa sua gasta.
+    const forecast =
+      owner !== null && !allied && sending > 0
+        ? this.forecast(me, owner, t.tile, sending)
+        : null;
+    const strength: [string, string] =
       owner === null
         ? ["sem resistência", "text-emerald-300"]
-        : ratio >= 1.5
-          ? ["ataque forte", "text-emerald-300"]
-          : ratio >= 0.8
-            ? ["ataque equilibrado", "text-amber-300"]
-            : ["ataque fraco", "text-red-300"];
+        : forecast === null
+          ? ["", "text-slate-300"]
+          : forecast.strength === "cancel-only"
+            ? ["só anula o ataque dela", "text-red-300"]
+            : forecast.strength === "strong"
+              ? ["ataque forte", "text-emerald-300"]
+              : forecast.strength === "even"
+                ? ["ataque equilibrado", "text-amber-300"]
+                : ["ataque fraco", "text-red-300"];
 
     const btn =
       "flex-1 flex items-center justify-center gap-1 h-8 rounded-lg bg-amber-400 text-slate-900 text-xs font-black shadow-[0_2px_0_#b45309] active:translate-y-px disabled:opacity-40 disabled:pointer-events-none";
@@ -476,10 +521,28 @@ export class TargetPopup extends LitElement implements Controller {
         ${
           !allied && (canAttack || canBoat)
             ? html`<div class="mt-0.5 text-[11px] ${strength[1]}">
-                Você envia
-                <span class="font-bold">${renderTroops(sending)}</span>
-                · ${strength[0]}
-              </div>`
+                  Você envia
+                  <span class="font-bold">${renderTroops(sending)}</span>
+                  · ${strength[0]}
+                </div>
+                ${
+                  forecast && forecast.strength !== "cancel-only"
+                    ? html`<div
+                        class="text-[11px] text-slate-300"
+                        data-attack-forecast
+                      >
+                        ~${renderNumber(forecast.tiles)} pedaços · ela perde
+                        ~${renderTroops(forecast.killed)}
+                      </div>`
+                    : nothing
+                }
+                ${
+                  forecast && forecast.reasons.length > 0
+                    ? html`<div class="text-[10px] text-amber-300/90">
+                        ⚠ ${forecast.reasons.join(" · ")}
+                      </div>`
+                    : nothing
+                }`
             : nothing
         }
         ${
