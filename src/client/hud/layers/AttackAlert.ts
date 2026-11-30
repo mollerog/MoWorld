@@ -4,9 +4,9 @@
 // fácil de não ver. Quando aparece um ataque NOVO contra você (de nação ou
 // jogador; tribos ficam só na lista), este aviso aparece no topo por alguns
 // segundos. Tocar nele leva a câmera até o ataque.
-import { renderTroops } from "@openfront/engine-lib/Format";
 import { PlayerType } from "@openfront/engine-api/game/GameTypes";
 import type { AttackUpdate } from "@openfront/engine-api/game/GameUpdates";
+import { renderTroops } from "@openfront/engine-lib/Format";
 import { EventBus } from "@openfront/shared/EventBus";
 import { html, LitElement, nothing } from "lit";
 import { customElement, state } from "lit/decorators.js";
@@ -15,6 +15,12 @@ import { GoToPlayerEvent, GoToPositionEvent } from "../../TransformHandler";
 import { GameView, PlayerView } from "../../view";
 
 const SHOW_MS = 6000;
+/**
+ * Ataques novos enquanto o aviso está na tela atualizam o texto, mas não o
+ * deixam mais de 10 s seguidos na tela (antes cada ataque novo reiniciava
+ * os 6 s e ele ficava parado no meio da tela numa guerra de várias frentes).
+ */
+const MAX_VISIBLE_MS = 10_000;
 
 @customElement("moworld-attack-alert")
 export class AttackAlert extends LitElement implements Controller {
@@ -25,6 +31,7 @@ export class AttackAlert extends LitElement implements Controller {
   @state() private others = 0;
   private seen = new Set<string>();
   private hideTimer: ReturnType<typeof setTimeout> | null = null;
+  private shownAt = 0;
 
   createRenderRoot() {
     return this;
@@ -55,13 +62,24 @@ export class AttackAlert extends LitElement implements Controller {
     this.attack = fresh[0];
     this.others = incoming.length - 1;
     navigator.vibrate?.([40, 60, 40]);
-    if (this.hideTimer) clearTimeout(this.hideTimer);
-    this.hideTimer = setTimeout(() => (this.attack = null), SHOW_MS);
+    const now = performance.now();
+    if (this.hideTimer === null) this.shownAt = now;
+    else clearTimeout(this.hideTimer);
+    const left = Math.min(SHOW_MS, this.shownAt + MAX_VISIBLE_MS - now);
+    this.hideTimer = setTimeout(
+      () => {
+        this.attack = null;
+        this.hideTimer = null;
+      },
+      Math.max(0, left),
+    );
   }
 
   private async goTo(a: AttackUpdate) {
     const attacker = this.game.playerBySmallID(a.attackerID);
     this.attack = null;
+    if (this.hideTimer) clearTimeout(this.hideTimer);
+    this.hideTimer = null;
     if (!(attacker instanceof PlayerView)) return;
     try {
       const clusters = await attacker.attackClusteredPositions(a.id);
@@ -82,24 +100,23 @@ export class AttackAlert extends LitElement implements Controller {
     const attacker = this.game.playerBySmallID(a.attackerID);
     const name =
       attacker instanceof PlayerView ? attacker.displayName() : "Alguém";
+    // Uma linha só, fina: nome, tropas e quantos outros ataques. Tocar leva
+    // até o ataque.
     return html`
       <button
         type="button"
-        class="mw-headsup mw-attack-alert pointer-events-auto fixed top-[15%] left-1/2 -translate-x-1/2 z-[800] flex items-center gap-2 rounded-xl border border-red-400/60 bg-red-950/90 px-3 py-2 text-left text-white shadow-[0_6px_18px_rgb(0_0_0/0.5)] backdrop-blur-md ring-2 ring-red-500/40"
+        class="mw-headsup mw-attack-alert pointer-events-auto fixed top-[15%] left-1/2 -translate-x-1/2 z-[800] flex items-center gap-1.5 max-w-[90vw] rounded-full border border-red-400/50 bg-red-950/90 px-3 py-1 text-left text-xs text-white backdrop-blur-md whitespace-nowrap"
         data-moworld-attack-alert
         @click=${() => this.goTo(a)}
       >
-        <span class="text-xl leading-none">⚠</span>
-        <span class="min-w-0">
-          <span class="block text-sm font-black whitespace-nowrap"
-            >${name} está te atacando</span
-          >
-          <span class="block text-[11px] text-red-200 whitespace-nowrap"
-            >${renderTroops(a.troops)}
-            tropas${this.others > 0 ? ` · +${this.others} ataque(s)` : ""} ·
-            toque para ver</span
-          >
-        </span>
+        <span aria-hidden="true">⚠</span>
+        <span class="font-bold truncate">${name} te ataca</span>
+        <span class="text-red-200"
+          >·
+          ${renderTroops(a.troops)}${
+            this.others > 0 ? ` · +${this.others}` : ""
+          }</span
+        >
       </button>
     `;
   }
