@@ -685,6 +685,22 @@ export class PlayerImpl implements Player {
         }
       }
     }
+    return this.bridgesTo(other);
+  }
+
+  /** MoWorld: uma ponte de ferrovia liga terra nossa à terra de `other`. */
+  private bridgesTo(other: Player | TerraNullius): boolean {
+    const bridges = this.mg.bridges();
+    if (bridges.size() === 0) return false;
+    const map = this.mg.map();
+    const me = this.smallID();
+    const otherID = other.smallID();
+    for (const end of bridges.ends()) {
+      if (map.ownerID(end) !== me) continue;
+      for (const p of bridges.partnersOf(end)) {
+        if (map.ownerID(p) === otherID && !map.isImpassable(p)) return true;
+      }
+    }
     return false;
   }
 
@@ -703,6 +719,7 @@ export class PlayerImpl implements Player {
   private nearbyMemo: {
     version: number;
     waterVersion: number;
+    bridgeVersion: number;
     result: (Player | TerraNullius)[];
   } | null = null;
 
@@ -715,15 +732,17 @@ export class PlayerImpl implements Player {
     // map's waterVersion() is a second key, which every conversion advances.
     const version = this.mg.territoryVersion();
     const waterVersion = this.mg.map().waterVersion();
+    const bridgeVersion = this.mg.bridges().version();
     if (
       this.nearbyMemo !== null &&
       this.nearbyMemo.version === version &&
-      this.nearbyMemo.waterVersion === waterVersion
+      this.nearbyMemo.waterVersion === waterVersion &&
+      this.nearbyMemo.bridgeVersion === bridgeVersion
     ) {
       return this.nearbyMemo.result.slice();
     }
     const result = this.computeNearby();
-    this.nearbyMemo = { version, waterVersion, result };
+    this.nearbyMemo = { version, waterVersion, bridgeVersion, result };
     return result.slice();
   }
 
@@ -746,6 +765,12 @@ export class PlayerImpl implements Player {
     };
     for (const border of this.borderTiles()) {
       map.forEachNeighbor(border, visit);
+    }
+    // MoWorld: quem está do outro lado de uma ponte de ferrovia.
+    const bridges = this.mg.bridges();
+    for (const end of bridges.ends()) {
+      if (map.ownerID(end) !== smallID) continue;
+      for (const p of bridges.partnersOf(end)) visit(p);
     }
     for (const n of this.shoreReachableNeighbors()) {
       ns.add(n);
@@ -2161,6 +2186,13 @@ export class PlayerImpl implements Player {
         (t) => {
           for (const n of this.mg.neighbors(t)) {
             if (this.mg.owner(n) === this) {
+              foundBorder = true;
+              return false;
+            }
+          }
+          // MoWorld: ou do outro lado de uma ponte de ferrovia.
+          for (const p of this.mg.bridges().partnersOf(t)) {
+            if (this.mg.owner(p) === this) {
               foundBorder = true;
               return false;
             }

@@ -249,7 +249,8 @@ export class TargetPopup extends LitElement implements Controller {
     // se você já faz fronteira (o jogo decide pela fronteira).
     while (queue.length > 0 && seen.size < 40_000) {
       const t = queue.pop()!;
-      for (const n of g.neighbors(t)) {
+      // MoWorld: a outra ponta de uma ponte de ferrovia conta como vizinha.
+      for (const n of [...g.neighbors(t), ...g.bridgePartners(t)]) {
         if (seen.has(n)) continue;
         const o = g.owner(n);
         if (o.isPlayer() && o.id() === me.id()) return true;

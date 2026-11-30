@@ -45,6 +45,7 @@ import {
   ClientID,
   GameID,
 } from "@openfront/engine-api/Schemas";
+import { BridgeIndex } from "@openfront/engine-lib/game/Bridges";
 import { MotionPlanRecord } from "@openfront/engine-lib/game/MotionPlans";
 import type { EngineConfig } from "../configuration/EngineConfig";
 import { AbstractGraph } from "../pathfinding/algorithms/AbstractGraph";
@@ -693,6 +694,8 @@ export interface Game extends GameLike {
 
   addUpdate(update: GameUpdate): void;
   railNetwork(): RailNetwork;
+  /** MoWorld: pontes das ferrovias; o exército atravessa (Bridges.ts). */
+  bridges(): BridgeIndex;
   /**
    * Bumped whenever a City, Port or Factory is added or removed (the
    * structures the rail network connects) and whenever land turns to water

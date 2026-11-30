@@ -447,6 +447,15 @@ export class AttackExecution implements Execution {
           break;
         }
       }
+      // MoWorld: a outra ponta de uma ponte também é fronteira.
+      if (!onBorder) {
+        for (const p of this.mg.bridges().partnersOf(tileToConquer)) {
+          if (this.map.ownerID(p) === this.ownerSmallID) {
+            onBorder = true;
+            break;
+          }
+        }
+      }
       if (this.map.ownerID(tileToConquer) !== this.targetSmallID || !onBorder) {
         continue;
       }
@@ -539,50 +548,58 @@ export class AttackExecution implements Execution {
 
     const numNeighbors = this.map.neighbors4(tile, this.nbuf);
     for (let i = 0; i < numNeighbors; i++) {
-      const neighbor = this.nbuf[i];
-      if (
-        this.map.isWater(neighbor) ||
-        this.map.isImpassable(neighbor) ||
-        this.map.ownerID(neighbor) !== this.targetSmallID
-      ) {
-        continue;
-      }
-      this.attack.addBorderTile(neighbor);
-      let numOwnedByMe = 0;
-      const numInner = this.map.neighbors4(neighbor, this.nbuf2);
-      for (let j = 0; j < numInner; j++) {
-        if (this.map.ownerID(this.nbuf2[j]) === this.ownerSmallID) {
-          numOwnedByMe++;
-        }
-      }
-
-      let mag: number;
-      switch (this.map.terrainType(neighbor)) {
-        case TerrainType.Plains:
-          mag = 1;
-          break;
-        case TerrainType.Highland:
-          mag = 1.5;
-          break;
-        case TerrainType.Mountain:
-          mag = 2;
-          break;
-        default:
-          mag = 0;
-          break;
-      }
-
-      const base =
-        (this.random.nextInt(0, 7) + 10) * (1 - numOwnedByMe * 0.5 + mag / 2);
-      // Ataque mirado: a distância até o alvo manda na ordem (sem o tickNow,
-      // que faria os flancos antigos ganharem da ponta). Normal: como antes.
-      const priority =
-        this.focusTile !== null
-          ? base + FOCUS_PULL * this.map.manhattanDist(neighbor, this.focusTile)
-          : base + tickNow;
-
-      this.toConquer.enqueue(neighbor, priority);
+      this.considerTile(this.nbuf[i], tickNow);
     }
+    // MoWorld: do outro lado da ponte da ferrovia, como se fosse vizinho.
+    for (const p of this.mg.bridges().partnersOf(tile)) {
+      this.considerTile(p, tickNow);
+    }
+  }
+
+  /** Põe `neighbor` na fila do ataque, se for terra do alvo. */
+  private considerTile(neighbor: TileRef, tickNow: number) {
+    if (
+      this.map.isWater(neighbor) ||
+      this.map.isImpassable(neighbor) ||
+      this.map.ownerID(neighbor) !== this.targetSmallID
+    ) {
+      return;
+    }
+    this.attack!.addBorderTile(neighbor);
+    let numOwnedByMe = 0;
+    const numInner = this.map.neighbors4(neighbor, this.nbuf2);
+    for (let j = 0; j < numInner; j++) {
+      if (this.map.ownerID(this.nbuf2[j]) === this.ownerSmallID) {
+        numOwnedByMe++;
+      }
+    }
+
+    let mag: number;
+    switch (this.map.terrainType(neighbor)) {
+      case TerrainType.Plains:
+        mag = 1;
+        break;
+      case TerrainType.Highland:
+        mag = 1.5;
+        break;
+      case TerrainType.Mountain:
+        mag = 2;
+        break;
+      default:
+        mag = 0;
+        break;
+    }
+
+    const base =
+      (this.random.nextInt(0, 7) + 10) * (1 - numOwnedByMe * 0.5 + mag / 2);
+    // Ataque mirado: a distância até o alvo manda na ordem (sem o tickNow,
+    // que faria os flancos antigos ganharem da ponta). Normal: como antes.
+    const priority =
+      this.focusTile !== null
+        ? base + FOCUS_PULL * this.map.manhattanDist(neighbor, this.focusTile)
+        : base + tickNow;
+
+    this.toConquer.enqueue(neighbor, priority);
   }
 
   private handleDeadDefender() {

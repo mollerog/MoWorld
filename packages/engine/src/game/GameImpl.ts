@@ -40,6 +40,7 @@ import {
 } from "@openfront/engine-api/Schemas";
 import { ATTACK_INDEX_SENT } from "@openfront/engine-api/StatsSchemas";
 import { renderNumber } from "@openfront/engine-lib/Format";
+import { BridgeIndex } from "@openfront/engine-lib/game/Bridges";
 import { GameMapImpl } from "@openfront/engine-lib/game/GameMapImpl";
 import {
   MotionPlanRecord,
@@ -163,6 +164,8 @@ export class GameImpl implements Game {
   private playerTeams: Team[] = [];
   private botTeam: Team = ColoredTeams.Bot;
   private _railNetwork: RailNetwork = createRailNetwork(this);
+  /** MoWorld: pontes das ferrovias (o exército atravessa). */
+  private _bridges!: BridgeIndex;
 
   // Used to assign unique IDs to each new alliance
   private nextAllianceID: number = 0;
@@ -198,6 +201,7 @@ export class GameImpl implements Game {
     this._width = _map.width();
     this._height = _map.height();
     this.unitGrid = new UnitGrid<Unit>(this._map);
+    this._bridges = new BridgeIndex(this._map);
     this._waterManager = new WaterManager(
       this._map,
       this.miniGameMap,
@@ -284,6 +288,12 @@ export class GameImpl implements Game {
 
   addUpdate(update: GameUpdate) {
     (this.updates[update.type] as GameUpdate[]).push(update);
+    // MoWorld: as pontes seguem os mesmos avisos de trilho que a tela.
+    this._bridges.apply(update);
+  }
+
+  bridges(): BridgeIndex {
+    return this._bridges;
   }
 
   nextUnitID(): number {
@@ -1752,6 +1762,13 @@ export class GameImpl implements Game {
       readVersioned(RailNetworkSnapshot, s.rail),
       r,
     );
+    // MoWorld: as pontes não vão no save; saem dos trilhos restaurados.
+    this._bridges.clear();
+    for (const station of this._railNetwork.stationManager().getAll()) {
+      for (const railroad of station.getRailroads()) {
+        this._bridges.setRail(railroad.id, railroad.tiles);
+      }
+    }
     this._waterManager.restoreSnapshot(
       readVersioned(WaterManagerSnapshot, s.water),
     );

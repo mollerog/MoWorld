@@ -25,6 +25,7 @@ import {
 } from "@openfront/engine-api/game/ReadViews";
 import { ClientID, GameID } from "@openfront/engine-api/Schemas";
 import { Config } from "@openfront/engine-lib/configuration/Config";
+import { BridgeIndex } from "@openfront/engine-lib/game/Bridges";
 import { unpackMotionPlans } from "@openfront/engine-lib/game/MotionPlans";
 import {
   PackedUnitUpdateDecoder,
@@ -151,6 +152,8 @@ export class GameView implements GameLike {
   private _cosmeticVisibility: CosmeticVisibility = readCosmeticVisibility();
 
   private _map: GameMap;
+  /** MoWorld: pontes das ferrovias, como o motor as vê (Bridges.ts). */
+  private _bridges!: BridgeIndex;
 
   constructor(
     public worker: WorkerClient,
@@ -181,6 +184,7 @@ export class GameView implements GameLike {
     this.trailManager = new TrailManager(mapW, mapH);
     this.spiralTrails = new SpiralTrails(mapW);
     this.railroadCache = new RailroadCache(mapW, mapH);
+    this._bridges = new BridgeIndex(this._map);
 
     // Long-lived FrameData. Most fields are mutable references to long-lived
     // buffers (tileState, trailState, etc.); changedTiles points at this
@@ -479,6 +483,11 @@ export class GameView implements GameLike {
    * state. Runs at the end of update() once all engine-driven mutations are
    * complete. Mutates _frame fields in place; never reassigns them.
    */
+  /** MoWorld: pedaços de terra ligados a `tile` por ponte de ferrovia. */
+  bridgePartners(tile: TileRef): readonly TileRef[] {
+    return this._bridges.partnersOf(tile);
+  }
+
   private populateFrame(gu: GameUpdateViewData): void {
     // Reset trail dirty markers for this tick. The trailManager.update() pass
     // below repaints rows and re-sets these as it goes.
@@ -487,6 +496,14 @@ export class GameView implements GameLike {
     // Railroad events accumulate into the cache; revealedRailTiles is cleared
     // at the start of apply().
     this.railroadCache.apply(gu);
+    // MoWorld: mesmas pontes do motor (construídos, divididos, destruídos).
+    for (const t of [
+      GameUpdateType.RailroadConstructionEvent,
+      GameUpdateType.RailroadSnapEvent,
+      GameUpdateType.RailroadDestructionEvent,
+    ] as const) {
+      for (const u of gu.updates[t] ?? []) this._bridges.apply(u);
+    }
 
     // Trail update: walk active trail-type units and stamp/decay.
     this._trailIdsScratch.length = 0;
