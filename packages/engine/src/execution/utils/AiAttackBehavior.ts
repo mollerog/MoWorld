@@ -108,9 +108,9 @@ export abstract class AiAttackBehavior {
     }
     const limit = this.game.config().maxNationsOnHuman();
     if (!Number.isFinite(limit)) return false;
-    const provokedBy = (p: Player) =>
-      target.outgoingAttacks().some((a) => a.target() === p);
-    if (provokedBy(this.player)) return false;
+    // MoWorld: quem a pessoa está atacando também entra no limite (antes
+    // revidava sempre, sem contar, e a pessoa acabava com uma frente a mais
+    // que o limite). Quem já está atacando pode continuar.
     const others = new Set<Player>();
     for (const a of target.incomingAttacks()) {
       const attacker = a.attacker();
