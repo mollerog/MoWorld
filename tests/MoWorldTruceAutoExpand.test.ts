@@ -210,6 +210,19 @@ describe("MoWorld: nações em fila em cima do humano", () => {
     expect(behavior(n3).sendAttack(me)).toBe(false);
   });
 
+  test("Difícil: com 2 frentes, a 3ª nação também não desembarca", async () => {
+    const { g, me, n1, n2, n3, behavior } = await arena(Difficulty.Hard);
+    g.addExecution(new AttackExecution(20_000, n1, me.id()));
+    g.addExecution(new AttackExecution(20_000, n2, me.id()));
+    executeTicks(g, 2);
+    const landing = [...me.borderTiles()][0];
+    // Desembarque (barco pequeno e depois ataque por terra) bloqueado.
+    const b = behavior(n3) as unknown as {
+      sendBeachhead(t: unknown, tile: number): boolean;
+    };
+    expect(b.sendBeachhead(me, landing)).toBe(false);
+  });
+
   test("Difícil: duas; Impossível: sem limite", async () => {
     const hard = await arena(Difficulty.Hard);
     hard.g.addExecution(new AttackExecution(20_000, hard.n1, hard.me.id()));

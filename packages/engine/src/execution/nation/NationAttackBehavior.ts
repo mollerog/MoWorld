@@ -255,6 +255,10 @@ export class NationAttackBehavior extends AiAttackBehavior {
     if (this.sail(launch, dst).blocker !== null) return;
 
     const owner = this.game.owner(dst);
+    // MoWorld: o barco aleatório também respeita o limite de nações em cima
+    // de uma pessoa (antes não passava por ele, e o ataque por terra depois
+    // do desembarque já contava como "dela": virava uma frente a mais).
+    if (owner.isPlayer() && this.tooManyOnHuman(owner)) return;
     if (this.landsBeachheads()) {
       this.sendBeachhead(owner, dst);
       return;
@@ -1324,6 +1328,8 @@ export class NationAttackBehavior extends AiAttackBehavior {
     target: Player | TerraNullius,
     landing: TileRef,
   ): boolean {
+    // MoWorld: limite de nações em cima de uma pessoa (ver acima).
+    if (target.isPlayer() && this.tooManyOnHuman(target)) return false;
     const troops = this.calculateAttackTroops(
       target,
       (targetTroops) => this.homeTroops() - targetTroops,
