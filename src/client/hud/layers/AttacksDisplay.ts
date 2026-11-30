@@ -329,8 +329,10 @@ export class AttacksDisplay extends LitElement implements Controller {
                   class="h-4 w-4"
                   style="filter: brightness(0) saturate(100%) invert(62%) sepia(80%) saturate(500%) hue-rotate(175deg) brightness(100%)"
                 />↑</span
-              ><span class="ml-1">${renderTroops(landAttack.troops)}</span>
-              ${translateText("help_modal.ui_wilderness")}`,
+              ><span class="ml-1">${renderTroops(landAttack.troops)}</span
+              ><span class="truncate ml-1"
+                >${translateText("help_modal.ui_wilderness")}</span
+              >`,
             className:
               "text-left text-aquarius inline-flex items-center gap-0.5 lg:gap-1 min-w-0",
             translate: false,

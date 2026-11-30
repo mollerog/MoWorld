@@ -872,6 +872,18 @@
       body.in-game attacks-display .bg-gray-800\/92 :is(span, img):not(.truncate) {
         flex-shrink: 0;
       }
+      /* Sempre uma linha só: nada quebra; o que não cabe é o nome, cortado. */
+      body.in-game attacks-display .bg-gray-800\/92,
+      body.in-game attacks-display .bg-gray-800\/92 * {
+        white-space: nowrap !important;
+      }
+      body.in-game attacks-display .bg-gray-800\/92 > button {
+        min-width: 0;
+        overflow: hidden;
+      }
+      body.in-game attacks-display .bg-gray-800\/92 > button:not(:first-child) {
+        flex-shrink: 0;
+      }
       /* Tela cheia no celular: o conteúdo passa por baixo da barra de status
          e da câmera, e o navegador informa esse espaço em
          env(safe-area-inset-top). Os painéis do topo da direita (tempo,
