@@ -12,6 +12,7 @@ import {
 } from "@openfront/engine-api/game/GameUpdates";
 import { renderNumber, renderTroops } from "@openfront/engine-lib/Format";
 import { ClientEnv } from "./ClientEnv";
+import { compactReport, LEGEND } from "./CombatLogCompact";
 import { Controller } from "./Controller";
 import { GameView, PlayerView } from "./view";
 
@@ -323,34 +324,31 @@ function saveLog(log: StoredLog) {
 
 /** Texto do relatório da última partida (null se não houver). */
 /**
- * Tamanho máximo do texto copiado. Colar mais que ~20 mil caracteres no chat
- * cortou o fim do relatório (justamente a parte que importa), então quando
- * passa disso fica só o final, que é o mais recente.
+ * Tamanho máximo do texto copiado. O relatório longo agora vai como anexo
+ * no chat (antes, colado como texto, era cortado perto de 20 mil), então
+ * cabe mais; mesmo assim ele é compactado (CombatLogCompact) e, em último
+ * caso, fica só o final, que é o mais recente.
  */
-export const MAX_COPY_CHARS = 15_000;
+export const MAX_COPY_CHARS = 30_000;
 
 export function combatLogText(): string | null {
   flushActive?.();
   const log = readLog();
   if (!log || log.lines.length === 0) return null;
-  const kept: string[] = [];
-  let size = log.header.length + 80;
-  for (let i = log.lines.length - 1; i >= 0; i--) {
-    size += log.lines[i].length + 1;
-    if (size > MAX_COPY_CHARS) break;
-    kept.unshift(log.lines[i]);
-  }
-  const cut =
-    kept.length < log.lines.length
-      ? `(começo cortado para caber: a partir de [${clock(secondsOf(kept[0]) ?? 0)}])\n`
-      : "";
-  return `${log.header}\n${cut}\n${kept.join("\n")}\n`;
-}
-
-/** Segundo de jogo de uma linha "[mm:ss] ...". */
-function secondsOf(line: string | undefined): number | null {
-  const m = line?.match(/^\[(\d+):(\d\d)\]/);
-  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+  // MoWorld: frases curtas, anulações seguidas juntas e, se preciso, estados
+  // antigos mais espaçados, para caber a partida inteira (CombatLogCompact).
+  const head = `${log.header}\n${LEGEND.join("\n")}`;
+  const { lines, cutFrom, thinned } = compactReport(
+    log.lines,
+    MAX_COPY_CHARS - head.length - 120,
+  );
+  const notes = [
+    thinned ? "(estados antigos de 60 em 60 s para caber)" : "",
+    cutFrom !== null
+      ? `(começo cortado para caber: a partir de [${clock(cutFrom)}])`
+      : "",
+  ].filter(Boolean);
+  return `${head}\n${notes.length ? notes.join("\n") + "\n" : ""}\n${lines.join("\n")}\n`;
 }
 
 /** Copia o relatório. Devolve false se não houver nada ou a cópia falhar. */

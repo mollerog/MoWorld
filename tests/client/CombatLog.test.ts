@@ -98,15 +98,11 @@ describe("MoWorld: relatório de combate (tela)", () => {
     rec.tick();
     const text = combatLogText()!;
     expect(text).toContain("mapa: Oceania");
-    expect(text).toContain("[03:12] VOCÊ ✕ Peru: 70.0K anulados");
-    expect(text).toContain("VOCÊ → Peru: ataque de 30.0K");
+    expect(text).toContain("[03:12] VOCÊ✕Peru anulou 70.0K");
+    expect(text).toContain("VOCÊ→Peru 30.0K");
     expect(text).toContain("Peru doou 5.00K de tropas para VOCÊ");
-    expect(text).toContain(
-      "tropas acabaram): gastou 30.0K, tomou 450 pd, matou 25.0K",
-    );
-    expect(text).toMatch(
-      /estado: VOCÊ 400K\/100K pd \(máx 410K\) \| Peru 70.0K/,
-    );
+    expect(text).toContain("fim sem tropas: −30.0K +450pd ✝25.0K");
+    expect(text).toContain("= VOCÊ 400K/100K (máx 410K) | Peru 70.0K");
   });
 });
 
@@ -148,7 +144,7 @@ describe("MoWorld: relatório de combate e save", () => {
     again.init();
     again.flush();
     const text = combatLogText()!;
-    expect(text).toContain("[00:30] estado:");
+    expect(text).toContain("[00:30] = ");
     expect(text).toContain("partida carregada de um save");
     // Partida nova (outro jogador): começa do zero.
     const c = fakeGame("g3", "c9");
