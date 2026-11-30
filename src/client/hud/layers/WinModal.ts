@@ -26,25 +26,25 @@ import {
   formatMinutes,
   recordWin,
 } from "../../challenges/Challenges";
-import { copyCombatLog } from "../../CombatLog";
+import { copyCombatLog, matchSummary } from "../../CombatLog";
 import { cosmeticSelectionLabel } from "../../components/CosmeticPresentation";
-import "../../components/CosmeticCard";
 import {
   ffaRatingGameOf,
   type FfaRatingGame,
   viewerHasFfaRating,
 } from "../../components/ffaRating/FfaRatingEligibility";
+import "../../components/CosmeticCard";
 import type { GameXpPanelState } from "../../components/GameXpPanel";
 import type { LegendCeremony } from "../../components/LegendCeremony";
 import { Controller } from "../../Controller";
-import "../../components/ProfileShare";
-import "../../components/PurchaseButton";
-import "../../components/SteamWishlist";
 import {
   fetchCosmetics,
   purchaseCosmetic,
   resolveCosmetics,
 } from "../../Cosmetics";
+import "../../components/ProfileShare";
+import "../../components/PurchaseButton";
+import "../../components/SteamWishlist";
 import { isDesktopShell } from "../../DesktopShell";
 import { gamePortal } from "../../GamePortal";
 import { lobbyPublicGameType } from "../../LobbyPublicGameType";
@@ -80,6 +80,7 @@ import { steamSDK } from "../../SteamSDK";
 import { SendWinnerEvent } from "../../Transport";
 import { shareGame } from "../../utilities/ShareGame";
 import { GameView } from "../../view";
+import { renderMatchSummary } from "./MatchSummary";
 
 type LegendCeremonyModule = typeof import("../../components/LegendCeremony");
 
@@ -307,6 +308,7 @@ export class WinModal extends LitElement implements Controller {
         </h2>
         <div class="min-h-0 flex-1 overflow-y-auto pr-0.5">
           ${this.renderChallenge()}
+          ${this.isVisible ? renderMatchSummary(matchSummary()) : nothing}
           <game-xp-panel
             .view=${this.xpView}
             .onScreen=${this.isVisible}

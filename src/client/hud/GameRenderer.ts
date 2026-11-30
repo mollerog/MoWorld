@@ -40,6 +40,7 @@ import { ControlBar } from "./layers/ControlBar";
 import { ControlPanel } from "./layers/ControlPanel";
 import { EmojiTable } from "./layers/EmojiTable";
 import { EventsDisplay } from "./layers/EventsDisplay";
+import { FirstTimeTips } from "./layers/FirstTimeTips";
 import { GameLeftSidebar } from "./layers/GameLeftSidebar";
 import { GameRightSidebar } from "./layers/GameRightSidebar";
 import { HeadsUpMessage } from "./layers/HeadsUpMessage";
@@ -61,6 +62,7 @@ import { TapFeedback } from "./layers/TapFeedback";
 import { TargetPopup } from "./layers/TargetPopup";
 import { TotalVictory } from "./layers/TotalVictory";
 import { TutorialPanel } from "./layers/TutorialPanel";
+import { UndoBuild } from "./layers/UndoBuild";
 import { UnitDisplay } from "./layers/UnitDisplay";
 import { WinModal } from "./layers/WinModal";
 import { loadAllSprites } from "./SpriteLoader";
@@ -337,6 +339,14 @@ export function createRenderer(
   nukeQueue.game = game;
   nukeQueue.eventBus = eventBus;
 
+  // MoWorld: desfazer a construção recém-feita.
+  const undoBuild = document.querySelector("moworld-undo-build") as UndoBuild;
+  if (!(undoBuild instanceof UndoBuild)) {
+    console.error("undo build not found");
+  }
+  undoBuild.game = game;
+  undoBuild.eventBus = eventBus;
+
   const inGamePromo = document.querySelector("in-game-promo") as InGamePromo;
   if (!(inGamePromo instanceof InGamePromo)) {
     console.error("in-game promo not found");
@@ -468,7 +478,9 @@ export function createRenderer(
     immunityTimer,
     challengeObjective,
     nukeQueue,
+    undoBuild,
     new TapFeedback(game, eventBus, transformHandler),
+    new FirstTimeTips(game),
     new CombatLogRecorder(game),
     gameLeftSidebar,
     unitDisplay,

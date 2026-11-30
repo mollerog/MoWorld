@@ -843,6 +843,22 @@
         padding: 0.25rem 0.6rem !important;
         box-shadow: none !important;
       }
+      /* Recados rápidos (dicas, "faltam X de ouro"): abaixo dos painéis do
+         topo, no fundo dos balões (a borda verde/vermelha continua). */
+      body.in-game [data-game-toast] {
+        top: calc(env(safe-area-inset-top) + 84px) !important;
+      }
+      @media (max-width: 1023px) and (orientation: portrait) {
+        body.in-game [data-game-toast] {
+          top: var(--mw-top-clear) !important;
+        }
+      }
+      body.in-game [data-game-toast-content] {
+        background: rgb(2 6 23 / 0.9) !important;
+        max-width: min(420px, 90vw);
+        font-size: 12px !important;
+        line-height: 1.35;
+      }
       /* Notificações (quadro normal, importante e pedidos): balões
          afastados das bordas da tela no celular. */
       @media (max-width: 1023px) {
@@ -1303,6 +1319,7 @@
     <immunity-timer></immunity-timer>
     <moworld-challenge-objective></moworld-challenge-objective>
     <moworld-nuke-queue></moworld-nuke-queue>
+    <moworld-undo-build></moworld-undo-build>
     <in-game-promo></in-game-promo>
     <alert-frame></alert-frame>
     <chat-modal></chat-modal>

@@ -403,6 +403,8 @@ export interface Player extends PlayerLike {
   units(types: readonly UnitType[]): Unit[];
   units(type: UnitType, type2?: UnitType, type3?: UnitType): Unit[];
   unitCount(type: UnitType): number;
+  /** MoWorld: desfaz a última construção recente (devolve o ouro). */
+  undoBuild(unit: Unit): boolean;
   unitsConstructed(type: UnitType): number;
   /** MoWorld: ticks até poder lançar outro MIRV (0 = pode). */
   mirvCooldownTicks(): number;

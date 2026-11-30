@@ -1446,6 +1446,11 @@ export class SinglePlayerModal extends BaseModal {
     });
   }
 
+  /** MoWorld: retoma um save do próprio aparelho (ex.: o automático). */
+  public resumeSavedGame(id: string) {
+    void this.startSavedGame(id, false);
+  }
+
   private handleLoadSavedGame = (e: Event) => {
     const { id, shared } = (e as CustomEvent<LoadSavedGameDetail>).detail;
     void this.startSavedGame(id, shared);

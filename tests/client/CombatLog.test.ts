@@ -158,3 +158,80 @@ describe("MoWorld: relatório de combate e save", () => {
     expect(combatLogText()).toBeNull();
   });
 });
+
+describe("MoWorld: resumo da partida", () => {
+  test("soma ataques, anulações, terra e quem mais custou", async () => {
+    const { matchSummary } = await import("../../src/client/CombatLog");
+    localStorage.clear();
+    const f = fakeGame("g9", "c9");
+    const rec = new CombatLogRecorder(f.game as never);
+    rec.init();
+    const T = GameUpdateType.CombatLog;
+    f.step(
+      {
+        [T]: [
+          {
+            type: T,
+            kind: "start",
+            attackerId: "me",
+            targetId: "peru",
+            troops: 300_000,
+          },
+          {
+            type: T,
+            kind: "cancel",
+            attackerId: "peru",
+            targetId: "me",
+            troops: 100_000,
+          },
+          {
+            type: T,
+            kind: "start",
+            attackerId: "peru",
+            targetId: "me",
+            troops: 50_000,
+          },
+        ],
+      },
+      20,
+    );
+    rec.tick();
+    f.step(
+      {
+        [T]: [
+          {
+            type: T,
+            kind: "end",
+            attackerId: "me",
+            targetId: "peru",
+            troops: 0,
+            spent: 200_000,
+            tiles: 400,
+            killed: 90_000,
+          },
+          {
+            type: T,
+            kind: "end",
+            attackerId: "peru",
+            targetId: "me",
+            troops: 0,
+            spent: 50_000,
+            tiles: 120,
+            killed: 30_000,
+          },
+        ],
+      },
+      40,
+    );
+    rec.tick();
+    const s = matchSummary()!;
+    expect(s.attacksSent).toBe(1);
+    expect(s.attacksReceived).toBe(1);
+    expect(s.cancelled).toBe(10_000);
+    expect(s.tilesTaken).toBe(400);
+    expect(s.tilesLost).toBe(120);
+    // 10K anulados + 20K gastos atacando + 3K mortos defendendo.
+    expect(s.costBy["Peru"]).toBe(33_000);
+    expect(s.samples.length).toBeGreaterThanOrEqual(2);
+  });
+});

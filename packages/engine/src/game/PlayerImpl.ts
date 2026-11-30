@@ -132,6 +132,18 @@ Object.freeze(EMPTY_ATTACK_UPDATES);
 Object.freeze(EMPTY_ALLIANCE_VIEWS);
 Object.freeze(EMPTY_EMOJIS);
 
+/** MoWorld: construções que podem ser desfeitas logo depois (com reembolso). */
+const UNDOABLE_BUILDS: ReadonlySet<UnitType> = new Set([
+  UnitType.City,
+  UnitType.Factory,
+  UnitType.Port,
+  UnitType.DefensePost,
+  UnitType.MissileSilo,
+  UnitType.SAMLauncher,
+]);
+/** MoWorld: janela para desfazer (5 s; a tela oferece 3 s, o resto é folga). */
+export const UNDO_BUILD_TICKS = 50;
+
 export class PlayerImpl implements Player {
   public _lastTileChange: number = 0;
   // Bumped on every ownership change of one of this player's tiles (several
@@ -191,6 +203,11 @@ export class PlayerImpl implements Player {
   private lastDeleteUnitTick: Tick = -1;
   /** MoWorld: tick do último MIRV lançado (recarga de 5 minutos). */
   private lastMirvTick: Tick | null = null;
+  /**
+   * MoWorld: última construção do jogador (desfazer). Apagar esta unidade
+   * em até UNDO_BUILD_TICKS devolve o ouro na hora (DeleteUnitExecution).
+   */
+  private lastBuild: { unitId: number; cost: Gold; tick: Tick } | null = null;
   /** MoWorld: tick do último MIRV lançado contra este jogador (proteção). */
   private lastMirvTargetedTick: Tick | null = null;
   /** MoWorld: cabeças de ponte da passagem por aliado (ver Game.ts). */
@@ -527,6 +544,27 @@ export class PlayerImpl implements Player {
     } else {
       this.numUnitsConstructed[type] = 1;
     }
+  }
+
+  /**
+   * MoWorld: desfaz a última construção se for esta unidade e tiver sido há
+   * pouco (UNDO_BUILD_TICKS): devolve o ouro pago. Devolve true se desfez.
+   */
+  undoBuild(unit: Unit): boolean {
+    const last = this.lastBuild;
+    if (
+      last === null ||
+      last.unitId !== unit.id() ||
+      this.mg.ticks() - last.tick > UNDO_BUILD_TICKS ||
+      !unit.isActive() ||
+      unit.owner() !== this
+    ) {
+      return false;
+    }
+    this.lastBuild = null;
+    unit.delete(false);
+    this.addGold(last.cost);
+    return true;
   }
 
   // Count of units built by the player, including those still under
@@ -1511,6 +1549,9 @@ export class PlayerImpl implements Player {
     this.recordUnitConstructed(type);
     if (type === UnitType.MIRV) this.lastMirvTick = this.mg.ticks();
     this.removeGold(cost);
+    this.lastBuild = UNDOABLE_BUILDS.has(type)
+      ? { unitId: b.id(), cost, tick: this.mg.ticks() }
+      : null;
     this.removeTroops("troops" in params ? (params.troops ?? 0) : 0);
     this.mg.addUpdate(b.toUpdate());
     this.mg.addUnit(b);
@@ -2204,6 +2245,7 @@ export class PlayerImpl implements Player {
         ([type, n]) => [type as UnitType, n],
       ),
       lastMirvTick: this.lastMirvTick,
+      lastBuild: this.lastBuild,
       lastMirvTargetedTick: this.lastMirvTargetedTick,
       passageBridgeheads: Uint32Array.from(this._passageBridgeheads),
       truceBrokenBy: Uint32Array.from(this._truceBrokenBy),
@@ -2283,6 +2325,7 @@ export class PlayerImpl implements Player {
     this.numUnitsConstructed = Object.fromEntries(s.numUnitsConstructed);
     // Saves de antes da recarga do MIRV não têm o campo.
     this.lastMirvTick = s.lastMirvTick ?? null;
+    this.lastBuild = s.lastBuild ?? null;
     this.lastMirvTargetedTick = s.lastMirvTargetedTick ?? null;
     this._passageBridgeheads = new Set(s.passageBridgeheads ?? []);
     this._truceBrokenBy = new Set(s.truceBrokenBy ?? []);
@@ -2358,6 +2401,11 @@ export const PlayerSnapshot = snapshotType({
       .optional(),
     numUnitsConstructed: z.array(z.tuple([UnitTypeSchema, zInt()])),
     lastMirvTick: zInt().nullable().optional(),
+    // MoWorld: desfazer a última construção (ausente em saves antigos).
+    lastBuild: z
+      .object({ unitId: zInt(), cost: z.bigint(), tick: zInt() })
+      .nullable()
+      .optional(),
     lastMirvTargetedTick: zInt().nullable().optional(),
     passageBridgeheads: zTiles().optional(),
     truceBrokenBy: zTiles().optional(),

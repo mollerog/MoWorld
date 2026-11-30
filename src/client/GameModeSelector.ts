@@ -43,7 +43,7 @@ import {
   type MatchRecord,
 } from "./MatchHistory";
 import { readCoopResume } from "./peer/PeerSession";
-import { listSavedGames } from "./SavedGamesApi";
+import { AUTOSAVE_ID, listSavedGames } from "./SavedGamesApi";
 import {
   backendUnreachableConfirmed,
   isPinnedToAVersion,
@@ -60,6 +60,7 @@ import {
   calculateServerTimeOffset,
   getGameModeLabel,
   getGamesPlayed,
+  getMapName,
   getSecondsUntilServerTimestamp,
   reloadForUpdate,
   renderDuration,
@@ -313,6 +314,8 @@ export class GameModeSelector extends LitElement {
   @state() private inputValid: boolean = true;
   /** MoWorld: quantos jogos salvos existem no aparelho (null = carregando). */
   @state() private saveCount: number | null = null;
+  /** MoWorld: partida solo salva sozinha (fechou o app no meio). */
+  @state() private autosave: { map: string; createdAt: string } | null = null;
   /** MoWorld: histórico das últimas partidas (null = fechado). */
   @state() private history: MatchRecord[] | null = null;
   @state() private historyLoading = false;
@@ -422,6 +425,11 @@ export class GameModeSelector extends LitElement {
     super.connectedCallback();
     void listSavedGames().then((saves) => {
       this.saveCount = saves === false ? 0 : saves.length;
+      const auto =
+        saves === false ? undefined : saves.find((g) => g.id === AUTOSAVE_ID);
+      this.autosave = auto
+        ? { map: auto.map, createdAt: auto.createdAt }
+        : null;
     });
     this.defaultLobbyTime = ClientEnv.gameCreationRate() / 1000;
     window.addEventListener(
@@ -751,7 +759,7 @@ export class GameModeSelector extends LitElement {
             type="button"
             data-moworld-continue
             ?disabled=${disabled}
-            @click=${this.openSavedGames}
+            @click=${this.autosave ? this.resumeAutosave : this.openSavedGames}
             class=${card}
           >
             <span class="${iconBox} bg-sky-500/15 text-sky-300">
@@ -777,7 +785,13 @@ export class GameModeSelector extends LitElement {
                 >CONTINUAR</span
               >
               <span class="block text-xs text-white/55 leading-tight"
-                >${savesLabel}</span
+                >${
+                  this.autosave
+                    ? `Última partida · ${
+                        getMapName(this.autosave.map) ?? this.autosave.map
+                      } · ${this.ago(this.autosave.createdAt)}`
+                    : savesLabel
+                }</span
               >
             </span>
           </button>
@@ -1083,6 +1097,27 @@ export class GameModeSelector extends LitElement {
         document.querySelector("single-player-modal") as SinglePlayerModal
       )?.open(),
     );
+  };
+
+  /** MoWorld: "há 5 min", "há 2 h", "ontem". */
+  private ago(iso: string): string {
+    const min = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
+    if (min < 1) return "agora";
+    if (min < 60) return `há ${min} min`;
+    const h = Math.round(min / 60);
+    if (h < 24) return `há ${h} h`;
+    const d = Math.round(h / 24);
+    return d === 1 ? "ontem" : `há ${d} dias`;
+  }
+
+  /** MoWorld: volta direto para a partida salva sozinha. */
+  private resumeAutosave = () => {
+    if (!this.validateUsername()) return;
+    whenModalLoaded("single-player-modal", () => {
+      (
+        document.querySelector("single-player-modal") as SinglePlayerModal
+      )?.resumeSavedGame(AUTOSAVE_ID);
+    });
   };
 
   // MoWorld: abre o Solo com a lista de jogos salvos já expandida.

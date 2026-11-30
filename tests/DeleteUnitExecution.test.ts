@@ -8,6 +8,7 @@ import { GameID } from "@openfront/engine-api/Schemas";
 import { DeleteUnitExecution } from "@openfront/engine/execution/DeleteUnitExecution";
 import { SpawnExecution } from "@openfront/engine/execution/SpawnExecution";
 import { Game, Player, Unit } from "@openfront/engine/game/Game";
+import { UNDO_BUILD_TICKS } from "@openfront/engine/game/PlayerImpl";
 import { setup } from "./util/Setup";
 import { executeTicks } from "./util/utils";
 
@@ -76,6 +77,9 @@ describe("DeleteUnitExecution Security Tests", () => {
 
     game.config().deleteUnitCooldown = () => 10;
     game.config().deletionMarkDuration = () => 10;
+    // MoWorld: apagar a construção recém-feita é "desfazer" (some na hora,
+    // MoWorldUndoBuild.test.ts). Estes testes são do apagar normal.
+    executeTicks(game, UNDO_BUILD_TICKS + 1);
   });
 
   describe("Security Validations", () => {

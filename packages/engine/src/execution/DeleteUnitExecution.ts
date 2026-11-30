@@ -1,4 +1,4 @@
-import { MessageType } from "@openfront/engine-api/game/GameTypes";
+import { MessageType, PlayerType } from "@openfront/engine-api/game/GameTypes";
 import {
   zInt,
   zPlayerRef,
@@ -66,6 +66,16 @@ export class DeleteUnitExecution implements Execution {
 
     if (mg.inSpawnPhase()) {
       console.warn(`SECURITY: cannot delete units during spawn phase`);
+      this.active = false;
+      return;
+    }
+
+    // MoWorld: apagar a construção que o humano acabou de fazer é
+    // "desfazer": sai na hora, devolve o ouro e não gasta a espera de apagar.
+    if (
+      this.player.type() === PlayerType.Human &&
+      this.player.undoBuild(unit)
+    ) {
       this.active = false;
       return;
     }

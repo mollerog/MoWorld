@@ -30,7 +30,33 @@ interface StoredLog {
   matchKey?: string;
   header: string;
   lines: string[];
+  /** Resumo para a tela de fim de partida (MatchSummary). */
+  summary?: MatchSummaryData;
 }
+
+/** MoWorld: números da partida para o resumo na tela de fim. */
+export interface MatchSummaryData {
+  /** A cada 15 s: segundo de jogo, suas tropas, seus pedaços (tela). */
+  samples: { t: number; troops: number; tiles: number }[];
+  /** Tropas suas perdidas por adversário (nome → tropas da tela). */
+  costBy: Record<string, number>;
+  /** Tropas suas que se anularam com ataques inimigos. */
+  cancelled: number;
+  attacksSent: number;
+  attacksReceived: number;
+  tilesTaken: number;
+  tilesLost: number;
+}
+
+const emptySummary = (): MatchSummaryData => ({
+  samples: [],
+  costBy: {},
+  cancelled: 0,
+  attacksSent: 0,
+  attacksReceived: 0,
+  tilesTaken: 0,
+  tilesLost: 0,
+});
 
 const REASON_PT: Record<NonNullable<CombatLogUpdate["reason"]>, string> = {
   retreat: "recuou",
@@ -111,10 +137,13 @@ export class CombatLogRecorder implements Controller {
           "tropas como na tela · pd = pedaços de terra",
         ].join("\n"),
         lines: [],
+        summary: emptySummary(),
       };
     }
+    this.log.summary ??= emptySummary();
     this.dirty = true;
     flushActive = () => this.flush();
+    activeSummary = () => this.log?.summary ?? null;
   }
 
   tick() {
@@ -173,6 +202,7 @@ export class CombatLogRecorder implements Controller {
     const me = this.game.myPlayer()?.id();
     const foe = u.attackerId === me ? u.targetId : u.attackerId;
     this.foes.set(foe, this.game.elapsedGameSeconds());
+    this.summarize(u, me);
     const a = this.name(u.attackerId);
     const t = this.name(u.targetId);
     switch (u.kind) {
@@ -200,6 +230,30 @@ export class CombatLogRecorder implements Controller {
     }
   }
 
+  /** Soma no resumo da partida o que este evento custou a você. */
+  private summarize(u: CombatLogUpdate, me: string | undefined) {
+    const sum = this.log?.summary;
+    if (!sum || !me) return;
+    const mine = u.attackerId === me;
+    const foeName = this.name(mine ? u.targetId : u.attackerId);
+    const add = (n: number) => {
+      sum.costBy[foeName] = (sum.costBy[foeName] ?? 0) + n / 10;
+    };
+    if (u.kind === "start") {
+      if (mine) sum.attacksSent++;
+      else sum.attacksReceived++;
+    } else if (u.kind === "cancel") {
+      sum.cancelled += u.troops / 10;
+      add(u.troops);
+    } else if (mine) {
+      add(u.spent ?? 0);
+      sum.tilesTaken += u.tiles ?? 0;
+    } else {
+      add(u.killed ?? 0);
+      sum.tilesLost += u.tiles ?? 0;
+    }
+  }
+
   private onDonate(u: DonateEventUpdate) {
     const what =
       u.donationType === "troops"
@@ -221,6 +275,11 @@ export class CombatLogRecorder implements Controller {
   private writeState(now: number) {
     const me = this.game.myPlayer();
     if (!me) return;
+    this.log?.summary?.samples.push({
+      t: Math.round(now),
+      troops: Math.round(me.troops() / 10),
+      tiles: me.numTilesOwned(),
+    });
     const parts = [this.describe(me)];
     for (const [id, at] of this.foes) {
       if (now - at > RECENT_FOE_S) continue;
@@ -242,6 +301,8 @@ export class CombatLogRecorder implements Controller {
 
 /** Grava o registro da partida em andamento (antes de copiar). */
 let flushActive: (() => void) | null = null;
+/** Resumo da partida em andamento, sem reler o armazenamento. */
+let activeSummary: (() => MatchSummaryData | null) | null = null;
 
 function readLog(): StoredLog | null {
   try {
@@ -316,4 +377,9 @@ export async function copyCombatLog(): Promise<boolean> {
     area.remove();
     return ok;
   }
+}
+
+/** Resumo da partida que acabou (ou da última), para a tela de fim. */
+export function matchSummary(): MatchSummaryData | null {
+  return activeSummary?.() ?? readLog()?.summary ?? null;
 }
