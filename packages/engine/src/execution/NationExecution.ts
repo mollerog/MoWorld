@@ -1,8 +1,8 @@
-import { maybeAidAllies } from "./nation/NationAllyAid";
 import { TileRef } from "@openfront/engine-api/game/GameMap";
 import {
   Difficulty,
   GameMode,
+  MessageType,
   Nation,
   PlayerID,
   PlayerType,
@@ -34,11 +34,13 @@ import type {
   SnapshotWriter,
 } from "../snapshot/SnapshotContext";
 import { NationAllianceBehavior } from "./nation/NationAllianceBehavior";
+import { maybeAidAllies } from "./nation/NationAllyAid";
 import { NationAttackBehavior } from "./nation/NationAttackBehavior";
 import { NationEmojiBehavior } from "./nation/NationEmojiBehavior";
 import { NationMIRVBehavior } from "./nation/NationMIRVBehavior";
 import { NationNukeBehavior } from "./nation/NationNukeBehavior";
 import { NationStructureBehavior } from "./nation/NationStructureBehavior";
+import { findRunawayLeader } from "./nation/NationUtils";
 import { NationWarshipBehavior } from "./nation/NationWarshipBehavior";
 import { tutorialCollapse } from "./nation/TutorialCollapse";
 import { tutorialSilo, tutorialWarship } from "./nation/TutorialSilo";
@@ -66,6 +68,8 @@ export class NationExecution implements Execution {
   private expandRatio: number;
 
   private embargoMalusApplied = new Set<PlayerID>();
+  /** MoWorld: pessoas com quem cortamos o comércio por liderarem disparado. */
+  private runawayEmbargoes = new Set<PlayerID>();
 
   constructor(
     private gameID: GameID,
@@ -264,6 +268,7 @@ export class NationExecution implements Execution {
     this.structureBehavior.handleStructures();
     this.warshipBehavior.maybeSpawnWarship();
     this.handleEmbargoesToHostileNations();
+    this.handleRunawayLeaderEmbargo();
     // MoWorld: aliado amigável ajuda o jogador com tropas/ouro (FFA).
     maybeAidAllies(this.mg, this.player);
     this.attackBehavior.maybeAttack();
@@ -425,6 +430,69 @@ export class NationExecution implements Execution {
     });
   }
 
+  /**
+   * MoWorld: enquanto uma pessoa lidera disparado (findRunawayLeader: 3× o
+   * segundo colocado no Médio, 2× no Difícil, 1,5× no Impossível), as nações
+   * que não são aliadas dela param de comerciar com ela: cada navio mercante
+   * e trem entre as duas pagava os dois lados, e era a nação que financiava
+   * quem a está engolindo. Quando a liderança acaba, o comércio volta (a não
+   * ser que a nação esteja hostil, regra de handleEmbargoesToHostileNations).
+   */
+  private handleRunawayLeaderEmbargo() {
+    const player = this.player;
+    if (player === null) return;
+    const leader = findRunawayLeader(this.mg);
+    // Só uma nação avisa a pessoa, para não vir um aviso por nação.
+    const announcer = this.mg
+      .players()
+      .filter((p) => p.type() === PlayerType.Nation && p.isAlive())
+      .reduce<Player | null>(
+        (a, p) => (a === null || p.smallID() < a.smallID() ? p : a),
+        null,
+      );
+    const announces = announcer === player;
+
+    for (const id of [...this.runawayEmbargoes]) {
+      if (leader !== null && leader.id() === id) continue;
+      this.runawayEmbargoes.delete(id);
+      const other = this.mg.players().find((p) => p.id() === id);
+      if (other === undefined) continue;
+      if (
+        player.hasEmbargoAgainst(other) &&
+        player.relation(other) > Relation.Hostile
+      ) {
+        player.stopEmbargo(other);
+      }
+      if (announces && other.isAlive()) {
+        this.mg.displayMessage(
+          "events_display.nations_resume_trade",
+          MessageType.DONATION_RECEIVED,
+          other.id(),
+        );
+      }
+    }
+
+    if (
+      leader === null ||
+      leader.type() !== PlayerType.Human ||
+      leader === player ||
+      this.runawayEmbargoes.has(leader.id()) ||
+      player.isAlliedWith(leader) ||
+      player.isOnSameTeam(leader)
+    ) {
+      return;
+    }
+    this.runawayEmbargoes.add(leader.id());
+    if (!player.hasEmbargoAgainst(leader)) player.addEmbargo(leader, false);
+    if (announces) {
+      this.mg.displayMessage(
+        "events_display.nations_embargo_leader",
+        MessageType.ALLIANCE_BROKEN,
+        leader.id(),
+      );
+    }
+  }
+
   isActive(): boolean {
     return this.active;
   }
@@ -451,6 +519,7 @@ export class NationExecution implements Execution {
       reserveRatio: this.reserveRatio,
       expandRatio: this.expandRatio,
       embargoMalusApplied: [...this.embargoMalusApplied],
+      runawayEmbargoes: [...this.runawayEmbargoes],
       spawnExecAdded: this.spawnExecAdded,
       behaviors: this.behaviorsInitialized
         ? {
@@ -489,6 +558,7 @@ export class NationExecution implements Execution {
     this.reserveRatio = s.reserveRatio;
     this.expandRatio = s.expandRatio;
     this.embargoMalusApplied = new Set(s.embargoMalusApplied);
+    this.runawayEmbargoes = new Set(s.runawayEmbargoes ?? []);
     this.spawnExecAdded = s.spawnExecAdded;
     this.behaviorsInitialized = s.behaviors !== null;
     const b = s.behaviors;
@@ -544,6 +614,8 @@ const NationStateSchema = z.object({
   reserveRatio: zNum(),
   expandRatio: zNum(),
   embargoMalusApplied: z.array(z.string()),
+  // MoWorld (saves antigos não têm).
+  runawayEmbargoes: z.array(z.string()).optional(),
   spawnExecAdded: z.boolean(),
   behaviors: z
     .object({

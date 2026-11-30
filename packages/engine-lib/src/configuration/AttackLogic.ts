@@ -91,6 +91,32 @@ export const CHEAPEST_TROOP_RATIO = 0.6;
  */
 const MAX_TROOP_RATIO = 1;
 const ATTACKER_LOSS_PER_DENSITY = 0.0039;
+/**
+ * MoWorld: an empire's army is spread over its whole land, so its density
+ * per tile is low and a much smaller attacker bites off big chunks cheaply
+ * (a nation took 5.9K tiles of a big player for ~42K). That keeps AI games
+ * from snowballing, but in solo it punishes the player for winning. When a
+ * person's land is more than BIG_DEFENDER_MIN_RATIO× the attacker's, the
+ * attacker pays √(ratio / BIG_DEFENDER_MIN_RATIO)× per tile, at most
+ * BIG_DEFENDER_MAX_MULT×: about 1.4× at 4× the size, 2× at 8× or more.
+ */
+const BIG_DEFENDER_MIN_RATIO = 2;
+const BIG_DEFENDER_MAX_MULT = 2;
+
+/** MoWorld: extra cost per tile to attack a person much bigger than you. */
+export function bigDefenderCostMult(
+  attackerTiles: number,
+  defenderTiles: number,
+  defenderType: PlayerType,
+): number {
+  if (defenderType !== PlayerType.Human) return 1;
+  const ratio = defenderTiles / Math.max(1, attackerTiles);
+  return within(
+    Math.sqrt(ratio / BIG_DEFENDER_MIN_RATIO),
+    1,
+    BIG_DEFENDER_MAX_MULT,
+  );
+}
 // Speed divisor: 8.25 / 0.965, absorbing the same sigmoid tail. 8.25 is the
 // old 7.5 raised ~10%: v34 pace feedback said attacks felt a bit too slow, so
 // every player-vs-player attack lands ~10% faster across the board.
@@ -225,6 +251,7 @@ export function computeAttackLogic(
   const attackerTroopLoss =
     mag *
     traitorLossMod *
+    bigDefenderCostMult(attacker.numTiles, defender.numTiles, defender.type) *
     within(troopRatio, CHEAPEST_TROOP_RATIO, MAX_TROOP_RATIO) *
     ((ATTACKER_LOSS_BASE * largeAttackerBonus * largeDefenderBonus) /
       costScale +
