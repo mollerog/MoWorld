@@ -175,8 +175,8 @@ export const CHALLENGES: readonly ChallengeDef[] = [
     rule: "Vença no supercontinente Pangeia, no Médio.",
     map: GameMapType.Pangaea,
     difficulty: Difficulty.Medium,
-    twoStarsMin: 22,
-    threeStarsMin: 16,
+    twoStarsMin: 15,
+    threeStarsMin: 10,
   },
   {
     id: "islands",
