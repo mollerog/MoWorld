@@ -358,12 +358,12 @@ function saveLog(log: StoredLog) {
 
 /** Texto do relatório da última partida (null se não houver). */
 /**
- * Tamanho máximo do texto copiado. O relatório longo agora vai como anexo
- * no chat (antes, colado como texto, era cortado perto de 20 mil), então
- * cabe mais; mesmo assim ele é compactado (CombatLogCompact) e, em último
+ * Tamanho máximo do texto copiado. O relatório longo vai como anexo no
+ * chat, que cortou o FINAL de um relatório de ~30 mil caracteres; com 24
+ * mil sobra folga; mesmo assim ele é compactado (CombatLogCompact) e, em último
  * caso, fica só o final, que é o mais recente.
  */
-export const MAX_COPY_CHARS = 30_000;
+export const MAX_COPY_CHARS = 24_000;
 
 export function combatLogText(): string | null {
   flushActive?.();

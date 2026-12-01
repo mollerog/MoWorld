@@ -229,3 +229,12 @@ describe("MoWorld: mapas que vão no jogo", () => {
     for (const id of extra) expect(ids, id).toContain(id);
   });
 });
+
+describe("MoWorld: vencer a partida num desafio com objetivo", () => {
+  test("Sobrevivência: vencer antes do tempo cumpre, com 3 estrelas", async () => {
+    const { challengeByID, starsForMatchWin } =
+      await import("../../../src/client/challenges/Challenges");
+    expect(starsForMatchWin(challengeByID("survival")!)).toBe(3);
+    expect(starsForMatchWin(challengeByID("hunter")!)).toBeNull();
+  });
+});

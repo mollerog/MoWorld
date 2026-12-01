@@ -25,6 +25,7 @@ import {
   ChallengeResult,
   formatMinutes,
   recordWin,
+  starsForMatchWin,
 } from "../../challenges/Challenges";
 import { copyCombatLog, matchSummary } from "../../CombatLog";
 import { cosmeticSelectionLabel } from "../../components/CosmeticPresentation";
@@ -232,8 +233,19 @@ export class WinModal extends LitElement implements Controller {
   private recordChallenge() {
     if (this.challenge) return;
     const def = challengeByID(this.game.config().gameConfig().moworldChallenge);
-    // Desafio com objetivo próprio: o resultado sai do objetivo, não dos 80%.
-    if (!def || def.goal) return;
+    if (!def) return;
+    // Desafio com objetivo próprio: o resultado sai do objetivo, não da meta.
+    // Exceção: na Sobrevivência, vencer a partida antes do tempo cumpre.
+    if (def.goal) {
+      const stars = starsForMatchWin(def);
+      if (stars === null) return;
+      this.challenge = {
+        def,
+        result: recordWin(def, this.game.elapsedGameSeconds(), stars),
+        shortfall: null,
+      };
+      return;
+    }
     const allies = this.game.myPlayer()?.allies().length ?? 0;
     const shortfall = challengeShortfall(def, allies);
     this.challenge = {

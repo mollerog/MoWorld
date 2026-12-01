@@ -691,6 +691,16 @@ export function pickHuntTarget(
   return best?.id ?? null;
 }
 
+/**
+ * Estrelas de um desafio com objetivo próprio quando você vence a partida
+ * antes de o objetivo terminar, ou null se vencer não cumpre o objetivo.
+ * Sobrevivência: vencer é ter sobrevivido até o fim, e quem vence tem a
+ * meta de terra (70% ou mais), acima da faixa das 3 estrelas.
+ */
+export function starsForMatchWin(def: ChallengeDef): 1 | 2 | 3 | null {
+  return def.goal?.kind === "survive" ? 3 : null;
+}
+
 /** Como ganhar 2 e 3 estrelas, para o cartão do desafio. */
 export function starRule(def: ChallengeDef): string {
   if (def.goal?.kind === "survive") {
