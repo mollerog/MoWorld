@@ -1,15 +1,27 @@
 {
   "icons": [
     {
-      "purpose": "maskable",
-      "sizes": "512x512",
-      "src": "/icons/icon512_maskable.png",
+      "purpose": "any",
+      "sizes": "192x192",
+      "src": "/icons/icon192_rounded.png",
       "type": "image/png"
     },
     {
       "purpose": "any",
       "sizes": "512x512",
       "src": "/icons/icon512_rounded.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "192x192",
+      "src": "/icons/icon192_maskable.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "512x512",
+      "src": "/icons/icon512_maskable.png",
       "type": "image/png"
     }
   ],
@@ -24,5 +36,7 @@
   "name": "MoWorld",
   "short_name": "MoWorld",
   "start_url": "/",
-  "id": "/"
+  "id": "/",
+  "background_color": "#020617",
+  "theme_color": "#020617"
 }
