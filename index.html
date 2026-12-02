@@ -52,6 +52,23 @@
          body já reservou acima. Sem isso, no PWA em tela cheia (onde as
          áreas seguras não são zero) a soma passava da tela e aparecia uma
          barra de rolagem à toa. */
+      /* MoWorld: páginas embutidas (Solo, Configurações…) começam abaixo da
+         área segura de cima; no PWA em tela cheia essa faixa mostrava o
+         mapa de fundo. Ela ganha o mesmo fundo do painel (preto 70% com
+         desfoque). No navegador a faixa tem altura 0. */
+      body.page-open:not(.in-game)::before {
+        content: "";
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: env(safe-area-inset-top);
+        background: rgb(0 0 0 / 0.7);
+        backdrop-filter: blur(24px);
+        -webkit-backdrop-filter: blur(24px);
+        z-index: 60;
+        pointer-events: none;
+      }
       body:not(.page-open):not(.in-game) > .min-h-dvh {
         min-height: calc(
           100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)
