@@ -108,14 +108,20 @@ export abstract class AiAttackBehavior {
     }
     const limit = this.game.config().maxNationsOnHuman();
     if (!Number.isFinite(limit)) return false;
-    // MoWorld: quem a pessoa está atacando também entra no limite (antes
-    // revidava sempre, sem contar, e a pessoa acabava com uma frente a mais
-    // que o limite). Quem já está atacando pode continuar.
+    // MoWorld: a nação que a pessoa está atacando sempre pode revidar e não
+    // ocupa vaga: o limite vale para as OUTRAS nações (no Difícil, 2 delas
+    // mais quem você ataca). Quem já está atacando pode continuar.
+    const provoked = new Set<Player>();
+    for (const a of target.outgoingAttacks()) {
+      const t = a.target();
+      if (t.isPlayer()) provoked.add(t);
+    }
+    if (provoked.has(this.player)) return false;
     const others = new Set<Player>();
     for (const a of target.incomingAttacks()) {
       const attacker = a.attacker();
       if (attacker === this.player) return false;
-      if (attacker.type() === PlayerType.Nation) {
+      if (attacker.type() === PlayerType.Nation && !provoked.has(attacker)) {
         others.add(attacker);
       }
     }
@@ -125,7 +131,7 @@ export abstract class AiAttackBehavior {
       if (dst === undefined || this.game.owner(dst) !== target) continue;
       const attacker = boat.owner();
       if (attacker === this.player) return false;
-      if (attacker.type() === PlayerType.Nation) {
+      if (attacker.type() === PlayerType.Nation && !provoked.has(attacker)) {
         others.add(attacker);
       }
     }
