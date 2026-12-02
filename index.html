@@ -48,6 +48,16 @@
         padding-left: env(safe-area-inset-left);
       }
 
+      /* MoWorld: a tela inicial ocupa a tela MENOS as áreas seguras que o
+         body já reservou acima. Sem isso, no PWA em tela cheia (onde as
+         áreas seguras não são zero) a soma passava da tela e aparecia uma
+         barra de rolagem à toa. */
+      body:not(.page-open):not(.in-game) > .min-h-dvh {
+        min-height: calc(
+          100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+        );
+      }
+
       /* Prevent Playwire bottom rail from affecting flex layout,
          and keep it below the bottom HUD (z-[200]) so it can't cover the control panel */
       [id^="pw-oop-bottom_rail"] {
