@@ -388,6 +388,10 @@ export class Config {
         return 1;
       case Difficulty.Hard:
         return 2;
+      case Difficulty.Impossible:
+        // MoWorld: antes sem limite (12 nações em cima em 1 minuto, 0
+        // vitórias em 20 partidas). 3 continua bem acima do Difícil.
+        return 3;
       default:
         return Infinity;
     }
@@ -411,6 +415,9 @@ export class Config {
         return 3 * 60;
       case Difficulty.Hard:
         return 60;
+      case Difficulty.Impossible:
+        // MoWorld: 30 s para firmar o começo (antes, nenhuma).
+        return 30;
       default:
         return 0;
     }
@@ -531,7 +538,9 @@ export class Config {
       case Difficulty.Hard:
         return maxTroops * 1; // Like humans
       case Difficulty.Impossible:
-        return maxTroops * 1.25;
+        // MoWorld: +15% (era +25%): Impossível extremamente difícil, mas
+        // vencível de vez em quando.
+        return maxTroops * 1.15;
       default:
         assertNever(this._gameConfig.difficulty);
     }

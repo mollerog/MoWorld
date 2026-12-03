@@ -41,7 +41,7 @@ describe("MoWorld trégua do começo", () => {
     [Difficulty.Easy, 300],
     [Difficulty.Medium, 180],
     [Difficulty.Hard, 60],
-    [Difficulty.Impossible, 0],
+    [Difficulty.Impossible, 30],
   ])("%s: %i s", async (difficulty, seconds) => {
     await start(difficulty);
     expect(game.config().humanTruceSeconds()).toBe(seconds);
@@ -225,13 +225,13 @@ describe("MoWorld: nações em fila em cima do humano", () => {
     expect(b.sendBeachhead(me, landing)).toBe(false);
   });
 
-  test("Difícil: duas; Impossível: sem limite", async () => {
+  test("Difícil: duas; Impossível: três", async () => {
     const hard = await arena(Difficulty.Hard);
     hard.g.addExecution(new AttackExecution(20_000, hard.n1, hard.me.id()));
     executeTicks(hard.g, 2);
     expect(hard.behavior(hard.n2).sendAttack(hard.me)).toBe(true);
     const imp = await arena(Difficulty.Impossible);
-    expect(imp.g.config().maxNationsOnHuman()).toBe(Infinity);
+    expect(imp.g.config().maxNationsOnHuman()).toBe(3);
   });
 });
 
